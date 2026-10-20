@@ -16,7 +16,7 @@ vector space (from `-1.0` to `+1.0`).
 Reading Material, heavily recommended:
 
 - [NEAT](http://nn.cs.utexas.edu/?stanley:gecco02b)
-- [HyperNEAT](https://eplex.cs.ucf.edu/hyperNEATpage/)
+- [HyperNEAT](https://stars.library.ucf.edu/facultybib2000/2178/)
 
 ## Motivation
 
@@ -40,7 +40,7 @@ can express as sensors and controls.
   networks, mutation, crossover, speciation, population/epochs, and phased
   searching.
 - `engine/backprop` is the differentiable graph over an evolved genome, with
-  MSE/cross-entropy losses and SGD+momentum / RMSProp optimizers. NEAT grows
+  MSE / cross-entropy losses and SGD+momentum / RMSProp optimizers. NEAT grows
   the topology in epoches whereas gradient descent refines the weights.
 - `engine/hyperneat` is the CPPN-based indirect encoding, grid and evolvable
   substrate layouts, threshold/LEO link expression, ES-HyperNEAT hidden-node
@@ -48,8 +48,7 @@ can express as sensors and controls.
 - `agent` is a brain-agnostic `Agent` whose `Reward` / `Punish` callbacks can
   trigger immediate gradient learning.
 - `simulation` contains `World` interface, user-defined reward / punish callbacks,
-  a `ChannelRunner` (one goroutine per agent) and a deterministic `InlineRunner`,
-  and resumable snapshots with optional auto-save.
+  different runners, and resumable snapshots with optional auto-save.
 - `adapter` contains adapters for Go's native data types. Currently this is
   `bool`, `int`, `uint`, `float32`, `float64`, `byte`, `rune`, `complex`, `time.Duration`,
   slices, maps, strings, enums, and 2D/3D positions.
