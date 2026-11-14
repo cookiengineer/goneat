@@ -18,9 +18,11 @@ func NewBool(name string) *BoolAdapter {
 
 // WithPlacement assigns a substrate placement coordinate.
 func (b *BoolAdapter) WithPlacement(point Point) *BoolAdapter {
+
 	b.placement = point
 	b.hasPlacement = true
 	return b
+
 }
 
 // Name returns the adapter name.
@@ -40,17 +42,25 @@ func (b *BoolAdapter) Value() bool { return b.value }
 
 // Sense encodes the current value as -1 or +1.
 func (b *BoolAdapter) Sense() []float64 {
-	if b.value {
+
+	if b.value == true {
 		return []float64{1}
+	} else {
+		return []float64{-1}
 	}
-	return []float64{-1}
+
 }
 
 // Control decodes a normalized value, thresholding at 0.
 func (b *BoolAdapter) Control(values []float64) error {
-	if len(values) < 1 {
-		return fmt.Errorf("adapter: bool %q expects 1 value, got %d", b.name, len(values))
+
+	if len(values) >= 1 {
+
+		b.value = values[0] >= 0
+		return nil
+
+	} else {
+		return fmt.Errorf("BoolAdapter.Control: bool %q expects 1 value, got %d", b.name, len(values))
 	}
-	b.value = values[0] >= 0
-	return nil
+
 }

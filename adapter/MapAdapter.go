@@ -29,9 +29,11 @@ func NewMap(name string, keys []string, minimum, maximum float64) *MapAdapter {
 
 // WithPlacement assigns a substrate placement coordinate.
 func (a *MapAdapter) WithPlacement(point Point) *MapAdapter {
+
 	a.placement = point
 	a.hasPlacement = true
 	return a
+
 }
 
 // Name returns the adapter name.
@@ -49,40 +51,51 @@ func (a *MapAdapter) Keys() []string { return append([]string(nil), a.keys...) }
 // SetValues replaces the current map. Keys not present in the adapter are
 // ignored.
 func (a *MapAdapter) SetValues(values map[string]float64) {
+
 	clear(a.value)
 	for _, key := range a.keys {
-		if value, ok := values[key]; ok {
+		if value, ok := values[key]; ok == true {
 			a.value[key] = value
 		}
 	}
+
 }
 
 // Values returns a copy of the current map.
 func (a *MapAdapter) Values() map[string]float64 {
+
 	copied := make(map[string]float64, len(a.value))
 	for key, value := range a.value {
 		copied[key] = value
 	}
 	return copied
+
 }
 
 // Sense encodes the map in key order.
 func (a *MapAdapter) Sense() []float64 {
+
 	encoded := make([]float64, len(a.keys))
 	for i, key := range a.keys {
 		encoded[i] = normalize(a.value[key], a.minimum, a.maximum)
 	}
 	return encoded
+
 }
 
 // Control decodes a normalized frame into the current map.
 func (a *MapAdapter) Control(values []float64) error {
-	if len(values) < len(a.keys) {
-		return fmt.Errorf("adapter: map %q expects %d values, got %d", a.name, len(a.keys), len(values))
+
+	if len(values) >= len(a.keys) {
+
+		clear(a.value)
+		for i, key := range a.keys {
+			a.value[key] = denormalize(values[i], a.minimum, a.maximum)
+		}
+		return nil
+
+	} else {
+		return fmt.Errorf("MapAdapter.Control: map %q expects %d values, got %d", a.name, len(a.keys), len(values))
 	}
-	clear(a.value)
-	for i, key := range a.keys {
-		a.value[key] = denormalize(values[i], a.minimum, a.maximum)
-	}
-	return nil
+
 }

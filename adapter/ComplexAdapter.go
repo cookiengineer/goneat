@@ -1,9 +1,7 @@
 package adapter
 
-import (
-	"fmt"
-	"math"
-)
+import "fmt"
+import "math"
 
 // ComplexAdapter vectorizes a complex value as two dimensions (real and
 // imaginary). By default each part is squashed with tanh, which keeps
@@ -19,14 +17,16 @@ type ComplexAdapter struct {
 
 // NewComplex creates a complex adapter with separate scales for the real and
 // imaginary parts. A scale of 0 defaults to 1.
-func NewComplex(name string, realScale, imagScale float64) *ComplexAdapter {
-	if realScale == 0 {
-		realScale = 1
+func NewComplex(name string, real_scale, imag_scale float64) *ComplexAdapter {
+
+	if real_scale == 0 {
+		real_scale = 1
 	}
-	if imagScale == 0 {
-		imagScale = 1
+	if imag_scale == 0 {
+		imag_scale = 1
 	}
-	return &ComplexAdapter{name: name, realScale: realScale, imagScale: imagScale}
+	return &ComplexAdapter{name: name, realScale: real_scale, imagScale: imag_scale}
+
 }
 
 // NewComplexUniform creates a complex adapter using the same scale for both
@@ -37,9 +37,11 @@ func NewComplexUniform(name string, scale float64) *ComplexAdapter {
 
 // WithPlacement assigns a substrate placement coordinate.
 func (a *ComplexAdapter) WithPlacement(point Point) *ComplexAdapter {
+
 	a.placement = point
 	a.hasPlacement = true
 	return a
+
 }
 
 // Name returns the adapter name.
@@ -67,9 +69,14 @@ func (a *ComplexAdapter) Sense() []float64 {
 
 // Control decodes a normalized pair into a complex value.
 func (a *ComplexAdapter) Control(values []float64) error {
-	if len(values) < 2 {
-		return fmt.Errorf("adapter: complex %q expects 2 values, got %d", a.name, len(values))
+
+	if len(values) >= 2 {
+
+		a.value = complex(atanhSquash(values[0])*a.realScale, atanhSquash(values[1])*a.imagScale)
+		return nil
+
+	} else {
+		return fmt.Errorf("ComplexAdapter.Control: complex %q expects 2 values, got %d", a.name, len(values))
 	}
-	a.value = complex(atanhSquash(values[0])*a.realScale, atanhSquash(values[1])*a.imagScale)
-	return nil
+
 }

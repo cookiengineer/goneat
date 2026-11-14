@@ -1,22 +1,23 @@
 package adapter
 
-import (
-	"math"
-	"testing"
-	"time"
-)
+import "math"
+import "time"
+import "testing"
 
 func TestIntAdapterRoundTrip(t *testing.T) {
+
 	adapter := NewInt("signed", -10, 10)
 	cases := []struct {
 		value    int64
 		expected float64
 	}{{-10, -1}, {0, 0}, {10, 1}}
 	for _, tc := range cases {
+
 		adapter.SetValue(tc.value)
-		if got := adapter.Sense()[0]; !almostEqual(got, tc.expected) {
+		if got := adapter.Sense()[0]; almostEqual(got, tc.expected) != true {
 			t.Fatalf("IntAdapter.Sense(%d) = %v, want %v", tc.value, got, tc.expected)
 		}
+
 	}
 
 	if err := adapter.Control([]float64{1}); err != nil {
@@ -39,12 +40,14 @@ func TestIntAdapterRoundTrip(t *testing.T) {
 	if err := adapter.Control(nil); err == nil {
 		t.Fatalf("Control with no values should fail")
 	}
+
 }
 
 func TestUintAdapterRoundTrip(t *testing.T) {
+
 	adapter := NewUint("unsigned", 0, 100)
 	adapter.SetValue(50)
-	if got := adapter.Sense()[0]; !almostEqual(got, 0) {
+	if got := adapter.Sense()[0]; almostEqual(got, 0) != true {
 		t.Fatalf("mid sense = %v, want 0", got)
 	}
 	if err := adapter.Control([]float64{1}); err != nil {
@@ -59,12 +62,14 @@ func TestUintAdapterRoundTrip(t *testing.T) {
 	if adapter.Value() != 0 {
 		t.Fatalf("Control(-1) -> %d, want 0", adapter.Value())
 	}
+
 }
 
 func TestFloat32Adapter(t *testing.T) {
+
 	clamped := NewClampedFloat32("clamped", 0, 10)
 	clamped.SetValue(5)
-	if got := clamped.Sense()[0]; !almostEqual(got, 0) {
+	if got := clamped.Sense()[0]; almostEqual(got, 0) != true {
 		t.Fatalf("clamped mid sense = %v", got)
 	}
 	if err := clamped.Control([]float64{1}); err != nil {
@@ -82,9 +87,11 @@ func TestFloat32Adapter(t *testing.T) {
 	if math.Abs(float64(squashed.Value())-want) > 1e-4 {
 		t.Fatalf("squashed Control(0.5) = %v, want %v", squashed.Value(), want)
 	}
+
 }
 
 func TestByteAdapter(t *testing.T) {
+
 	adapter := NewByte("octet")
 	if err := adapter.Control([]float64{-1}); err != nil {
 		t.Fatalf("Control: %v", err)
@@ -99,12 +106,14 @@ func TestByteAdapter(t *testing.T) {
 		t.Fatalf("Control(1) -> %d, want 255", adapter.Value())
 	}
 	adapter.SetValue(128)
-	if got := adapter.Sense()[0]; !almostEqual(got, normalize(128, 0, 255)) {
+	if got := adapter.Sense()[0]; almostEqual(got, normalize(128, 0, 255)) != true {
 		t.Fatalf("sense = %v", got)
 	}
+
 }
 
 func TestRuneAdapter(t *testing.T) {
+
 	adapter := NewRuneRange("ascii", 32, 126)
 	adapter.SetValue('A')
 	encoded := adapter.Sense()[0]
@@ -119,13 +128,15 @@ func TestRuneAdapter(t *testing.T) {
 	if adapter.Value() != 126 {
 		t.Fatalf("SetValue clamp -> %d, want 126", adapter.Value())
 	}
+
 }
 
 func TestComplexAdapter(t *testing.T) {
+
 	adapter := NewComplex("signal", 2, 4)
 	adapter.SetValue(complex(0.5, -0.8))
 	sense := adapter.Sense()
-	if !almostEqual(sense[0], math.Tanh(0.25)) || !almostEqual(sense[1], math.Tanh(-0.2)) {
+	if almostEqual(sense[0], math.Tanh(0.25)) != true || almostEqual(sense[1], math.Tanh(-0.2)) != true {
 		t.Fatalf("sense = %v", sense)
 	}
 	if err := adapter.Control(sense); err != nil {
@@ -137,12 +148,14 @@ func TestComplexAdapter(t *testing.T) {
 	if adapter.Dimensions() != 2 {
 		t.Fatalf("dimensions = %d, want 2", adapter.Dimensions())
 	}
+
 }
 
 func TestDurationAdapter(t *testing.T) {
+
 	adapter := NewDuration("timeout", 0, time.Second)
 	adapter.SetValue(500 * time.Millisecond)
-	if got := adapter.Sense()[0]; !almostEqual(got, 0) {
+	if got := adapter.Sense()[0]; almostEqual(got, 0) != true {
 		t.Fatalf("mid sense = %v, want 0", got)
 	}
 	if err := adapter.Control([]float64{1}); err != nil {
@@ -157,9 +170,11 @@ func TestDurationAdapter(t *testing.T) {
 	if adapter.Value() != 0 {
 		t.Fatalf("Control(-1) -> %v, want 0", adapter.Value())
 	}
+
 }
 
 func TestSliceAdapter(t *testing.T) {
+
 	adapter := NewSlice("observation", 3, 2)
 	if adapter.Dimensions() != 3 {
 		t.Fatalf("dimensions = %d", adapter.Dimensions())
@@ -168,44 +183,48 @@ func TestSliceAdapter(t *testing.T) {
 		t.Fatalf("SetValues: %v", err)
 	}
 	sense := adapter.Sense()
-	if !almostEqual(sense[0], 0) || !almostEqual(sense[1], 1) || !almostEqual(sense[2], 1) {
+	if almostEqual(sense[0], 0) != true || almostEqual(sense[1], 1) != true || almostEqual(sense[2], 1) != true {
 		t.Fatalf("sense = %v, want [0 1 1]", sense)
 	}
 	if err := adapter.Control([]float64{0, 0.5, 1}); err != nil {
 		t.Fatalf("Control: %v", err)
 	}
 	values := adapter.Values()
-	if !almostEqual(values[0], 0) || !almostEqual(values[1], 1) || !almostEqual(values[2], 2) {
+	if almostEqual(values[0], 0) != true || almostEqual(values[1], 1) != true || almostEqual(values[2], 2) != true {
 		t.Fatalf("control values = %v, want [0 1 2]", values)
 	}
 	if err := adapter.SetValues([]float64{1}); err == nil {
 		t.Fatalf("SetValues with wrong length should fail")
 	}
+
 }
 
 func TestMapAdapter(t *testing.T) {
+
 	adapter := NewMap("stats", []string{"a", "b", "c"}, -1, 1)
 	adapter.SetValues(map[string]float64{"a": 0, "b": 1, "c": -1})
 	sense := adapter.Sense()
-	if !almostEqual(sense[0], 0) || !almostEqual(sense[1], 1) || !almostEqual(sense[2], -1) {
+	if almostEqual(sense[0], 0) != true || almostEqual(sense[1], 1) != true || almostEqual(sense[2], -1) != true {
 		t.Fatalf("sense = %v", sense)
 	}
 	if err := adapter.Control([]float64{0, 0.5, -0.5}); err != nil {
 		t.Fatalf("Control: %v", err)
 	}
 	values := adapter.Values()
-	if !almostEqual(values["a"], 0) || !almostEqual(values["b"], 0.5) || !almostEqual(values["c"], -0.5) {
+	if almostEqual(values["a"], 0) != true || almostEqual(values["b"], 0.5) != true || almostEqual(values["c"], -0.5) != true {
 		t.Fatalf("control values = %v", values)
 	}
 
 	// Unknown keys are ignored and missing keys read as zero.
 	adapter.SetValues(map[string]float64{"a": 1, "zzz": 99})
-	if got := adapter.Sense(); !almostEqual(got[0], 1) || !almostEqual(got[1], 0) {
+	if got := adapter.Sense(); almostEqual(got[0], 1) != true || almostEqual(got[1], 0) != true {
 		t.Fatalf("sense with unknown key = %v", got)
 	}
+
 }
 
 func TestNewAdaptersInVectorizer(t *testing.T) {
+
 	integer := NewInt("level", 0, 10)
 	observation := NewSlice("observation", 2, 1)
 	command := NewMap("command", []string{"x", "y"}, -1, 1)
@@ -229,7 +248,7 @@ func TestNewAdaptersInVectorizer(t *testing.T) {
 		t.Fatalf("SetValues: %v", err)
 	}
 	frame := vectorizer.Sense(nil)
-	if !almostEqual(frame[0], 1) || !almostEqual(frame[1], 0.5) || !almostEqual(frame[2], -0.5) {
+	if almostEqual(frame[0], 1) != true || almostEqual(frame[1], 0.5) != true || almostEqual(frame[2], -0.5) != true {
 		t.Fatalf("frame = %v", frame)
 	}
 
@@ -237,7 +256,8 @@ func TestNewAdaptersInVectorizer(t *testing.T) {
 		t.Fatalf("ApplyControls: %v", err)
 	}
 	values := command.Values()
-	if !almostEqual(values["x"], 1) || !almostEqual(values["y"], -1) {
+	if almostEqual(values["x"], 1) != true || almostEqual(values["y"], -1) != true {
 		t.Fatalf("applied command = %v", values)
 	}
+
 }
