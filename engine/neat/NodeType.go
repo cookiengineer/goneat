@@ -17,6 +17,7 @@ const (
 // String returns a human-readable node type name.
 func (t NodeType) String() string {
 	switch t {
+
 	case NodeInput:
 		return "input"
 	case NodeBias:
@@ -27,6 +28,7 @@ func (t NodeType) String() string {
 		return "output"
 	default:
 		return "unknown"
+
 	}
 }
 
@@ -37,7 +39,9 @@ func (t NodeType) MarshalText() ([]byte, error) {
 
 // UnmarshalText implements encoding.TextUnmarshaler.
 func (t *NodeType) UnmarshalText(text []byte) error {
+
 	switch string(text) {
+
 	case "input":
 		*t = NodeInput
 	case "bias":
@@ -48,33 +52,8 @@ func (t *NodeType) UnmarshalText(text []byte) error {
 		*t = NodeOutput
 	default:
 		return &UnknownNodeTypeError{Name: string(text)}
+
 	}
 	return nil
-}
 
-// UnknownNodeTypeError is returned when decoding an unrecognized node type.
-type UnknownNodeTypeError struct {
-	Name string
-}
-
-func (e *UnknownNodeTypeError) Error() string {
-	return "neat: unknown node type " + e.Name
-}
-
-// NodeGene describes a node in a genome.
-type NodeGene struct {
-	ID         int            `json:"id"`
-	Type       NodeType       `json:"type"`
-	Activation ActivationType `json:"activation"`
-}
-
-// ConnectionGene describes a weighted, optionally enabled connection. The
-// innovation number uniquely identifies the connection across a population
-// and is what makes crossover align genes correctly.
-type ConnectionGene struct {
-	Innovation int     `json:"innovation"`
-	In         int     `json:"in"`
-	Out        int     `json:"out"`
-	Weight     float64 `json:"weight"`
-	Enabled    bool    `json:"enabled"`
 }

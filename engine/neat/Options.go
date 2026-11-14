@@ -76,62 +76,23 @@ type Options struct {
 	SurvivalRate float64
 }
 
-// DefaultOptions returns sensible defaults for the given input/output counts.
-func DefaultOptions(inputCount, outputCount int) Options {
-	return Options{
-		InputCount:  inputCount,
-		OutputCount: outputCount,
-
-		PopulationSize: 150,
-		Seed:           1,
-
-		InitialConnectionRate: 1.0,
-		InitialWeightStdDev:   1.0,
-		OutputActivation:      ActivationSigmoid,
-		ActivationOptions:     DefaultActivations(),
-
-		WeightPerturbRate:  0.8,
-		WeightResetRate:    0.1,
-		WeightPerturbPower: 0.5,
-
-		AddLinkRate:      0.08,
-		AddNodeRate:      0.03,
-		ToggleEnableRate: 0.01,
-
-		PruneLinkRate: 0.10,
-		PruneNodeRate: 0.03,
-
-		Phases: defaultPhaseOptions(),
-
-		CompatibilityThreshold: 3.0,
-		CompatibilityModifier:  0.3,
-		TargetSpeciesCount:     0,
-
-		CompatibilityExcessCoefficient:   1.0,
-		CompatibilityDisjointCoefficient: 1.0,
-		CompatibilityWeightCoefficient:   0.4,
-
-		Elitism:         1,
-		StagnationLimit: 15,
-		SurvivalRate:    0.2,
-	}
-}
-
 // Validate returns an error if the options cannot produce a valid population.
 func (o Options) Validate() error {
+
 	if o.InputCount < 0 || o.OutputCount <= 0 {
-		return fmt.Errorf("neat: invalid topology (%d inputs, %d outputs)", o.InputCount, o.OutputCount)
+		return fmt.Errorf("Options.Validate: invalid topology (%d inputs, %d outputs)", o.InputCount, o.OutputCount)
 	}
 	if o.PopulationSize < 2 {
-		return fmt.Errorf("neat: population size must be at least 2, got %d", o.PopulationSize)
+		return fmt.Errorf("Options.Validate: population size must be at least 2, got %d", o.PopulationSize)
 	}
 	if len(o.ActivationOptions) == 0 {
-		return fmt.Errorf("neat: at least one activation option is required")
+		return fmt.Errorf("Options.Validate: at least one activation option is required")
 	}
 	if o.CompatibilityExcessCoefficient < 0 ||
 		o.CompatibilityDisjointCoefficient < 0 ||
 		o.CompatibilityWeightCoefficient < 0 {
-		return fmt.Errorf("neat: compatibility coefficients must be non-negative")
+		return fmt.Errorf("Options.Validate: compatibility coefficients must be non-negative")
 	}
 	return nil
+
 }

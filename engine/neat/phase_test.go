@@ -3,11 +3,12 @@ package neat
 import "testing"
 
 func TestPruneLinkRemovesConnection(t *testing.T) {
+
 	tracker := NewInnovationTracker(2, 1)
 	genome := NewGenome(2, 1, tracker, newTestRand(1))
 	before := len(genome.Connections)
 
-	if !PruneLink(genome, newTestRand(2)) {
+	if PruneLink(genome, newTestRand(2)) != true {
 		t.Fatalf("PruneLink returned false")
 	}
 	if len(genome.Connections) != before-1 {
@@ -16,9 +17,11 @@ func TestPruneLinkRemovesConnection(t *testing.T) {
 	if _, err := NewNetwork(genome); err != nil {
 		t.Fatalf("network after prune: %v", err)
 	}
+
 }
 
 func TestPruneNodeRemovesHiddenAndConnections(t *testing.T) {
+
 	tracker := NewInnovationTracker(2, 1)
 	genome := NewGenome(2, 1, tracker, newTestRand(3))
 	for i := 0; i < 20 && len(genome.HiddenIDs()) == 0; i++ {
@@ -29,10 +32,10 @@ func TestPruneNodeRemovesHiddenAndConnections(t *testing.T) {
 	}
 	hidden := genome.HiddenIDs()[0]
 
-	if !PruneNode(genome, newTestRand(4)) {
+	if PruneNode(genome, newTestRand(4)) != true {
 		t.Fatalf("PruneNode returned false")
 	}
-	if genome.HasNode(hidden) {
+	if genome.HasNode(hidden) == true {
 		t.Fatalf("hidden node %d still present", hidden)
 	}
 	for _, connection := range genome.Connections {
@@ -43,45 +46,51 @@ func TestPruneNodeRemovesHiddenAndConnections(t *testing.T) {
 	if _, err := NewNetwork(genome); err != nil {
 		t.Fatalf("network after node prune: %v", err)
 	}
+
 }
 
 func TestPruneNodeNoHiddenIsNoOp(t *testing.T) {
+
 	tracker := NewInnovationTracker(2, 1)
 	genome := NewGenome(2, 1, tracker, newTestRand(5))
-	if PruneNode(genome, newTestRand(6)) {
+	if PruneNode(genome, newTestRand(6)) == true {
 		t.Fatalf("PruneNode should be a no-op without hidden nodes")
 	}
+
 }
 
 func TestBackpropPhaseOnlyChangesWeights(t *testing.T) {
+
 	tracker := NewInnovationTracker(2, 1)
 	genome := NewGenome(2, 1, tracker, newTestRand(7))
-	nodesBefore := len(genome.Nodes)
-	connectionsBefore := len(genome.Connections)
-	weightsBefore := genome.WeightVector()
+	nodes_before := len(genome.Nodes)
+	connections_before := len(genome.Connections)
+	weights_before := genome.WeightVector()
 
 	options := DefaultOptions(2, 1)
 	options.WeightPerturbRate = 1.0
 	options.WeightResetRate = 0
 	MutateWithPhase(genome, tracker, options, newTestRand(8), PhaseBackprop)
 
-	if len(genome.Nodes) != nodesBefore || len(genome.Connections) != connectionsBefore {
+	if len(genome.Nodes) != nodes_before || len(genome.Connections) != connections_before {
 		t.Fatalf("backprop phase changed topology: %d/%d nodes, %d/%d connections",
-			len(genome.Nodes), nodesBefore, len(genome.Connections), connectionsBefore)
+			len(genome.Nodes), nodes_before, len(genome.Connections), connections_before)
 	}
-	weightsAfter := genome.WeightVector()
+	weights_after := genome.WeightVector()
 	changed := false
-	for i := range weightsBefore {
-		if weightsBefore[i] != weightsAfter[i] {
+	for i := range weights_before {
+		if weights_before[i] != weights_after[i] {
 			changed = true
 		}
 	}
-	if !changed {
+	if changed != true {
 		t.Fatalf("backprop phase did not perturb weights")
 	}
+
 }
 
 func TestPrunePhaseShrinks(t *testing.T) {
+
 	tracker := NewInnovationTracker(4, 2)
 	options := DefaultOptions(4, 2)
 	options.InitialConnectionRate = 0.5
@@ -96,9 +105,11 @@ func TestPrunePhaseShrinks(t *testing.T) {
 	if len(genome.Connections) >= before {
 		t.Fatalf("prune phase did not shrink the genome: %d -> %d", before, len(genome.Connections))
 	}
+
 }
 
 func TestPhaseControllerAlternates(t *testing.T) {
+
 	controller := newPhaseController(PhaseOptions{Enabled: true, Duration: 2, StallLimit: 0})
 	if controller.current() != PhaseDefault {
 		t.Fatalf("initial phase = %v", controller.current())
@@ -116,9 +127,11 @@ func TestPhaseControllerAlternates(t *testing.T) {
 	if controller.current() != PhaseDefault {
 		t.Fatalf("expected wrap to default, got %v", controller.current())
 	}
+
 }
 
 func TestPhaseControllerStallAdvances(t *testing.T) {
+
 	controller := newPhaseController(PhaseOptions{Enabled: true, Duration: 0, StallLimit: 3})
 	// The first observation establishes the baseline; three further
 	// non-improving generations trigger the switch.
@@ -128,9 +141,11 @@ func TestPhaseControllerStallAdvances(t *testing.T) {
 	if controller.current() != PhasePrune {
 		t.Fatalf("stall did not advance phase: %v", controller.current())
 	}
+
 }
 
 func TestPopulationTrainsDuringBackpropPhase(t *testing.T) {
+
 	options := DefaultOptions(2, 1)
 	options.PopulationSize = 6
 	options.Seed = 11
@@ -142,11 +157,13 @@ func TestPopulationTrainsDuringBackpropPhase(t *testing.T) {
 
 	calls := 0
 	options.Phases.Trainer = PhaseTrainerFunc(func(genome *Genome, iterations int) error {
+
 		calls++
 		for index := range genome.Connections {
 			genome.Connections[index].Weight += 0.001
 		}
 		return nil
+
 	})
 
 	population, err := NewPopulation(options)
@@ -162,9 +179,11 @@ func TestPopulationTrainsDuringBackpropPhase(t *testing.T) {
 	if population.Phase() != PhaseBackprop {
 		t.Fatalf("phase = %v, want backprop", population.Phase())
 	}
+
 }
 
 func TestPhaseOptionsSurviveSnapshot(t *testing.T) {
+
 	options := DefaultOptions(2, 1)
 	options.PopulationSize = 6
 	options.Seed = 3
@@ -186,9 +205,9 @@ func TestPhaseOptionsSurviveSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Encode: %v", err)
 	}
-	restored, err := DecodePopulation(data)
+	restored, err := ParsePopulation(data)
 	if err != nil {
-		t.Fatalf("DecodePopulation: %v", err)
+		t.Fatalf("ParsePopulation: %v", err)
 	}
 	if restored.Phase() != population.Phase() {
 		t.Fatalf("phase not preserved: %v vs %v", restored.Phase(), population.Phase())
@@ -196,4 +215,5 @@ func TestPhaseOptionsSurviveSnapshot(t *testing.T) {
 	if _, err := restored.Epoch(EvaluatorFunc(xorEvaluator), nil); err != nil {
 		t.Fatalf("restored Epoch: %v", err)
 	}
+
 }

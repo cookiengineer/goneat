@@ -1,12 +1,9 @@
 package neat
 
-import (
-	"encoding/json"
-	"math"
-	"testing"
-
-	"github.com/cookiengineer/goneat/engine/random"
-)
+import "github.com/cookiengineer/goneat/engine/random"
+import "encoding/json"
+import "math"
+import "testing"
 
 func newTestRand(seed int64) *random.Rand {
 	return random.New(seed)
@@ -17,10 +14,11 @@ func almostEqual(a, b float64) bool {
 }
 
 func TestActivationApplyAndDerivative(t *testing.T) {
-	if got := ActivationSigmoid.Apply(0); !almostEqual(got, 0.5) {
+
+	if got := ActivationSigmoid.Apply(0); almostEqual(got, 0.5) != true {
 		t.Fatalf("sigmoid(0) = %v", got)
 	}
-	if got := ActivationSigmoid.Derivative(0); !almostEqual(got, 0.25) {
+	if got := ActivationSigmoid.Derivative(0); almostEqual(got, 0.25) != true {
 		t.Fatalf("sigmoid'(0) = %v", got)
 	}
 	if got := ActivationTanh.Apply(0); got != 0 {
@@ -38,9 +36,11 @@ func TestActivationApplyAndDerivative(t *testing.T) {
 	if got := ActivationAbs.Apply(-2); got != 2 {
 		t.Fatalf("abs(-2) = %v", got)
 	}
+
 }
 
 func TestActivationTextRoundTrip(t *testing.T) {
+
 	original := ActivationGaussian
 	text, err := original.MarshalText()
 	if err != nil {
@@ -53,18 +53,22 @@ func TestActivationTextRoundTrip(t *testing.T) {
 	if decoded != original {
 		t.Fatalf("round trip = %v, want %v", decoded, original)
 	}
+
 }
 
 func TestActivationAggregation(t *testing.T) {
-	if !ActivationMult.IsAggregation() || !ActivationAdd.IsAggregation() {
+
+	if ActivationMult.IsAggregation() != true || ActivationAdd.IsAggregation() != true {
 		t.Fatalf("mult/add should be aggregations")
 	}
 	if ActivationSigmoid.IsAggregation() {
 		t.Fatalf("sigmoid should not be an aggregation")
 	}
+
 }
 
 func TestGenomeBaseTopology(t *testing.T) {
+
 	tracker := NewInnovationTracker(2, 1)
 	genome := NewGenome(2, 1, tracker, newTestRand(1))
 
@@ -74,7 +78,7 @@ func TestGenomeBaseTopology(t *testing.T) {
 	if len(genome.OutputIDs()) != 1 {
 		t.Fatalf("outputs = %v", genome.OutputIDs())
 	}
-	if _, ok := genome.BiasID(); !ok {
+	if _, ok := genome.BiasID(); ok != true {
 		t.Fatalf("expected a bias node")
 	}
 	if len(genome.Connections) != (2+1)*1 {
@@ -83,9 +87,11 @@ func TestGenomeBaseTopology(t *testing.T) {
 	if len(genome.HiddenIDs()) != 0 {
 		t.Fatalf("unexpected hidden nodes: %v", genome.HiddenIDs())
 	}
+
 }
 
 func TestGenomeCloneIsIndependent(t *testing.T) {
+
 	tracker := NewInnovationTracker(2, 1)
 	genome := NewGenome(2, 1, tracker, newTestRand(2))
 	clone := genome.Clone()
@@ -98,9 +104,11 @@ func TestGenomeCloneIsIndependent(t *testing.T) {
 	if genome.Nodes[0].Activation == ActivationTanh {
 		t.Fatalf("clone shares node storage")
 	}
+
 }
 
 func TestGenomeJSONRoundTrip(t *testing.T) {
+
 	tracker := NewInnovationTracker(2, 1)
 	genome := NewGenome(2, 1, tracker, newTestRand(3))
 	genome.ID = 7
@@ -115,7 +123,7 @@ func TestGenomeJSONRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(encoded, &decoded); err != nil {
 		t.Fatalf("Unmarshal: %v", err)
 	}
-	if decoded.ID != 7 || !almostEqual(decoded.Fitness, 1.5) || decoded.Generation != 4 {
+	if decoded.ID != 7 || almostEqual(decoded.Fitness, 1.5) != true || decoded.Generation != 4 {
 		t.Fatalf("decoded metadata = %+v", decoded)
 	}
 	if len(decoded.Nodes) != len(genome.Nodes) || len(decoded.Connections) != len(genome.Connections) {
@@ -128,4 +136,5 @@ func TestGenomeJSONRoundTrip(t *testing.T) {
 	if decoded.Connections[0].Innovation != genome.Connections[0].Innovation {
 		t.Fatalf("innovation mismatch")
 	}
+
 }

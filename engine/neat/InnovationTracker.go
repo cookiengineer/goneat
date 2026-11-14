@@ -2,13 +2,6 @@ package neat
 
 import "sort"
 
-// connectionKey identifies a connection by its endpoints for innovation
-// numbering.
-type connectionKey struct {
-	In  int
-	Out int
-}
-
 // InnovationTracker assigns stable innovation numbers to connections and IDs
 // to newly created nodes.
 //
@@ -22,10 +15,10 @@ type InnovationTracker struct {
 
 // NewInnovationTracker creates a tracker whose first node ID leaves room for
 // the base topology: inputs, one bias node and outputs.
-func NewInnovationTracker(inputCount, outputCount int) *InnovationTracker {
+func NewInnovationTracker(input_count, output_count int) *InnovationTracker {
 	return &InnovationTracker{
 		nextInnovation: 1,
-		nextNodeID:     inputCount + 1 + outputCount,
+		nextNodeID:     input_count + 1 + output_count,
 		connections:    make(map[connectionKey]int),
 	}
 }
@@ -33,21 +26,28 @@ func NewInnovationTracker(inputCount, outputCount int) *InnovationTracker {
 // ConnectionInnovation returns the innovation number for the connection from
 // in to out, allocating a new one if necessary.
 func (t *InnovationTracker) ConnectionInnovation(in, out int) int {
+
 	key := connectionKey{In: in, Out: out}
-	if innovation, ok := t.connections[key]; ok {
+	if innovation, ok := t.connections[key]; ok == true {
 		return innovation
+	} else {
+
+		innovation := t.nextInnovation
+		t.nextInnovation++
+		t.connections[key] = innovation
+		return innovation
+
 	}
-	innovation := t.nextInnovation
-	t.nextInnovation++
-	t.connections[key] = innovation
-	return innovation
+
 }
 
 // NextNodeID allocates a fresh hidden node ID.
 func (t *InnovationTracker) NextNodeID() int {
+
 	id := t.nextNodeID
 	t.nextNodeID++
 	return id
+
 }
 
 // NextInnovation exposes the next innovation number (useful for diagnostics).
@@ -56,15 +56,18 @@ func (t *InnovationTracker) NextInnovation() int {
 }
 
 // reset clears all state; used when restoring a population snapshot.
-func (t *InnovationTracker) reset(nextInnovation, nextNodeID int) {
-	t.nextInnovation = nextInnovation
-	t.nextNodeID = nextNodeID
+func (t *InnovationTracker) reset(next_innovation, next_node_id int) {
+
+	t.nextInnovation = next_innovation
+	t.nextNodeID = next_node_id
 	t.connections = make(map[connectionKey]int)
+
 }
 
 // observe records an existing connection so duplicate innovations are not
 // handed out after a restore.
 func (t *InnovationTracker) observe(in, out, innovation int) {
+
 	t.connections[connectionKey{In: in, Out: out}] = innovation
 	if innovation >= t.nextInnovation {
 		t.nextInnovation = innovation + 1
@@ -75,24 +78,12 @@ func (t *InnovationTracker) observe(in, out, innovation int) {
 	if out >= t.nextNodeID {
 		t.nextNodeID = out + 1
 	}
-}
 
-// innovationState is the serialized form of an InnovationTracker.
-type innovationState struct {
-	NextInnovation int               `json:"next_innovation"`
-	NextNodeID     int               `json:"next_node_id"`
-	Connections    []connectionState `json:"connections"`
-}
-
-// connectionState is one entry of the innovation mapping.
-type connectionState struct {
-	In         int `json:"in"`
-	Out        int `json:"out"`
-	Innovation int `json:"innovation"`
 }
 
 // MarshalState captures the tracker for a snapshot.
 func (t *InnovationTracker) MarshalState() innovationState {
+
 	state := innovationState{
 		NextInnovation: t.nextInnovation,
 		NextNodeID:     t.nextNodeID,
@@ -105,8 +96,10 @@ func (t *InnovationTracker) MarshalState() innovationState {
 			Innovation: innovation,
 		})
 	}
-	// Canonical order so snapshots are byte-stable across runs.
+	// NOTE: Canonical order keeps snapshots byte-stable across runs despite
+	// Go's randomized map iteration.
 	sort.Slice(state.Connections, func(i, j int) bool {
+
 		if state.Connections[i].Innovation != state.Connections[j].Innovation {
 			return state.Connections[i].Innovation < state.Connections[j].Innovation
 		}
@@ -114,14 +107,18 @@ func (t *InnovationTracker) MarshalState() innovationState {
 			return state.Connections[i].In < state.Connections[j].In
 		}
 		return state.Connections[i].Out < state.Connections[j].Out
+
 	})
 	return state
+
 }
 
 // UnmarshalState restores a tracker from a snapshot.
 func (t *InnovationTracker) UnmarshalState(state innovationState) {
+
 	t.reset(state.NextInnovation, state.NextNodeID)
 	for _, connection := range state.Connections {
 		t.observe(connection.In, connection.Out, connection.Innovation)
 	}
+
 }
