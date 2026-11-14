@@ -1,12 +1,9 @@
 package backprop
 
-import (
-	"math"
-	"testing"
-
-	"github.com/cookiengineer/goneat/engine/neat"
-	"github.com/cookiengineer/goneat/engine/random"
-)
+import "github.com/cookiengineer/goneat/engine/neat"
+import "github.com/cookiengineer/goneat/engine/random"
+import "math"
+import "testing"
 
 // This file is the canonical proof that gradient training actually works. It
 // trains small feed-forward networks on XOR, which is not linearly separable
@@ -50,23 +47,27 @@ type xorResult struct {
 // xorHiddenGenome builds 2 inputs -> hidden tanh neurons -> 1 sigmoid output
 // plus a bias connection to the output. Weight order is deterministic.
 func xorHiddenGenome(hidden int, weights []float64) *neat.Genome {
+
 	nodes := []neat.NodeGene{
 		{ID: 0, Type: neat.NodeInput, Activation: neat.ActivationLinear},
 		{ID: 1, Type: neat.NodeInput, Activation: neat.ActivationLinear},
 		{ID: 2, Type: neat.NodeBias, Activation: neat.ActivationLinear},
 	}
-	hiddenIDs := make([]int, hidden)
+	hidden_ids := make([]int, hidden)
 	for h := 0; h < hidden; h++ {
+
 		id := 3 + h
-		hiddenIDs[h] = id
+		hidden_ids[h] = id
 		nodes = append(nodes, neat.NodeGene{ID: id, Type: neat.NodeHidden, Activation: neat.ActivationTanh})
+
 	}
-	outputID := 3 + hidden
-	nodes = append(nodes, neat.NodeGene{ID: outputID, Type: neat.NodeOutput, Activation: neat.ActivationSigmoid})
+	output_id := 3 + hidden
+	nodes = append(nodes, neat.NodeGene{ID: output_id, Type: neat.NodeOutput, Activation: neat.ActivationSigmoid})
 
 	var connections []neat.ConnectionGene
 	innovation, cursor := 0, 0
 	add := func(in, out int) {
+
 		innovation++
 		connections = append(connections, neat.ConnectionGene{
 			Innovation: innovation,
@@ -76,18 +77,22 @@ func xorHiddenGenome(hidden int, weights []float64) *neat.Genome {
 			Enabled:    true,
 		})
 		cursor++
+
 	}
-	for _, id := range hiddenIDs {
+	for _, id := range hidden_ids {
+
 		add(0, id)
 		add(1, id)
 		add(2, id)
+
 	}
-	for _, id := range hiddenIDs {
-		add(id, outputID)
+	for _, id := range hidden_ids {
+		add(id, output_id)
 	}
-	add(2, outputID)
+	add(2, output_id)
 
 	return &neat.Genome{ID: 1, Nodes: nodes, Connections: connections}
+
 }
 
 // xorHiddenWeightCount returns the number of weights produced by
@@ -96,6 +101,7 @@ func xorHiddenWeightCount(hidden int) int { return hidden*4 + 1 }
 
 // trainXOR runs the configured training and returns the measured outcome.
 func trainXOR(config xorConfig) xorResult {
+
 	generator := random.New(config.Seed)
 	weights := make([]float64, xorHiddenWeightCount(config.Hidden))
 	for i := range weights {
@@ -109,10 +115,11 @@ func trainXOR(config xorConfig) xorResult {
 	trainer := NewTrainer(config.NewOptimizer(), 10)
 	outputs := make([]float64, network.OutputCount())
 
-	initialLoss, _ := evaluateXOR(network, config.Loss, outputs)
-	result := xorResult{InitialLoss: initialLoss, Iterations: config.MaxPasses}
+	initial_loss, _ := evaluateXOR(network, config.Loss, outputs)
+	result := xorResult{InitialLoss: initial_loss, Iterations: config.MaxPasses}
 
 	for pass := 0; pass < config.MaxPasses; pass++ {
+
 		for _, pattern := range xorTrainingPatterns {
 			if _, err := trainer.Learn(genome, network, []float64{pattern[0], pattern[1]}, []float64{pattern[2]}, config.Loss); err != nil {
 				return xorResult{Iterations: config.MaxPasses, FinalLoss: math.Inf(1)}
@@ -120,36 +127,44 @@ func trainXOR(config xorConfig) xorResult {
 		}
 		if config.StopOnSolve {
 			if _, accuracy := evaluateXOR(network, config.Loss, outputs); accuracy == 1 {
+
 				result.Iterations = pass + 1
 				break
+
 			}
 		}
+
 	}
 
 	result.FinalLoss, result.Accuracy = evaluateXOR(network, config.Loss, outputs)
 	result.Solved = result.Accuracy == 1
 	result.Weights = genome.WeightVector()
 	return result
+
 }
 
 // evaluateXOR returns the mean loss and classification accuracy over the XOR
 // truth table.
 func evaluateXOR(network *neat.Network, loss Loss, outputs []float64) (float64, float64) {
-	totalLoss := 0.0
+
+	total_loss := 0.0
 	correct := 0
 	for _, pattern := range xorTrainingPatterns {
+
 		if err := network.Activate([]float64{pattern[0], pattern[1]}, outputs); err != nil {
 			return math.Inf(1), 0
 		}
 		value, err := loss.Compute(outputs, []float64{pattern[2]}, nil)
 		if err == nil {
-			totalLoss += value
+			total_loss += value
 		}
 		if (outputs[0] >= 0.5) == (pattern[2] == 1) {
 			correct++
 		}
+
 	}
-	return totalLoss / float64(len(xorTrainingPatterns)), float64(correct) / float64(len(xorTrainingPatterns))
+	return total_loss / float64(len(xorTrainingPatterns)), float64(correct) / float64(len(xorTrainingPatterns))
+
 }
 
 // convergingConfigs are loss/optimizer pairings that solve XOR reliably with a
@@ -172,9 +187,11 @@ func convergingConfigs() []xorConfig {
 
 func TestXORTrainingConvergesAcrossSeeds(t *testing.T) {
 	for _, base := range convergingConfigs() {
+
 		base := base
 		t.Run(base.Name, func(t *testing.T) {
 			for seed := int64(1); seed <= 10; seed++ {
+
 				config := base
 				config.Hidden = 4
 				config.Seed = seed
@@ -182,7 +199,7 @@ func TestXORTrainingConvergesAcrossSeeds(t *testing.T) {
 				config.StopOnSolve = true
 
 				result := trainXOR(config)
-				if !result.Solved {
+				if result.Solved != true {
 					t.Fatalf("seed %d did not solve XOR: accuracy %.2f, loss %.4f, iterations %d",
 						seed, result.Accuracy, result.FinalLoss, result.Iterations)
 				}
@@ -190,12 +207,15 @@ func TestXORTrainingConvergesAcrossSeeds(t *testing.T) {
 					t.Fatalf("seed %d loss did not decrease: initial %.4f, final %.4f",
 						seed, result.InitialLoss, result.FinalLoss)
 				}
+
 			}
 		})
+
 	}
 }
 
 func TestXORTrainingIsDeterministic(t *testing.T) {
+
 	config := xorConfig{
 		Name:         "mse-sgd",
 		Loss:         MSELoss{},
@@ -222,12 +242,14 @@ func TestXORTrainingIsDeterministic(t *testing.T) {
 			t.Fatalf("weight %d differs: %v vs %v", i, first.Weights[i], second.Weights[i])
 		}
 	}
+
 }
 
 // TestXORTrainingRegressionBound pins the reproducible outcome for a canonical
 // configuration. If a future change makes training slower or worse, these
 // bounds fail, which is exactly the signal we want from the test suite.
 func TestXORTrainingRegressionBound(t *testing.T) {
+
 	config := xorConfig{
 		Name:         "mse-sgd",
 		Loss:         MSELoss{},
@@ -238,7 +260,7 @@ func TestXORTrainingRegressionBound(t *testing.T) {
 		StopOnSolve:  true,
 	}
 	result := trainXOR(config)
-	if !result.Solved {
+	if result.Solved != true {
 		t.Fatalf("canonical config failed to solve XOR")
 	}
 	if result.Iterations > 200 {
@@ -247,6 +269,7 @@ func TestXORTrainingRegressionBound(t *testing.T) {
 	if result.FinalLoss > 0.15 {
 		t.Fatalf("canonical config final loss %.4f exceeded regression bound 0.15", result.FinalLoss)
 	}
+
 }
 
 // TestXORLossFunctionsReduceLoss checks, for a fixed budget, that both losses
@@ -254,8 +277,10 @@ func TestXORTrainingRegressionBound(t *testing.T) {
 // time-to-solution test above.
 func TestXORLossFunctionsReduceLoss(t *testing.T) {
 	for _, base := range convergingConfigs() {
+
 		base := base
 		t.Run(base.Name, func(t *testing.T) {
+
 			config := base
 			config.Hidden = 4
 			config.Seed = 7
@@ -270,6 +295,8 @@ func TestXORLossFunctionsReduceLoss(t *testing.T) {
 			if result.Accuracy < 0.75 {
 				t.Fatalf("accuracy %.2f too low after %d passes", result.Accuracy, config.MaxPasses)
 			}
+
 		})
+
 	}
 }

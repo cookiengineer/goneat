@@ -1,13 +1,10 @@
 package backprop
 
-import (
-	"encoding/json"
-	"math"
-	"testing"
-
-	"github.com/cookiengineer/goneat/engine/neat"
-	"github.com/cookiengineer/goneat/engine/random"
-)
+import "github.com/cookiengineer/goneat/engine/neat"
+import "github.com/cookiengineer/goneat/engine/random"
+import "encoding/json"
+import "math"
+import "testing"
 
 func almostEqual(a, b, tolerance float64) bool {
 	return math.Abs(a-b) <= tolerance
@@ -34,6 +31,7 @@ func manualGenome(weights []float64) *neat.Genome {
 }
 
 func lossFor(genome *neat.Genome, inputs, targets []float64) float64 {
+
 	network, err := neat.NewNetwork(genome)
 	if err != nil {
 		panic(err)
@@ -47,9 +45,11 @@ func lossFor(genome *neat.Genome, inputs, targets []float64) float64 {
 		panic(err)
 	}
 	return loss
+
 }
 
 func TestGradientCheck(t *testing.T) {
+
 	genome := manualGenome([]float64{0.4, -0.7, 0.2, 1.1, -0.3})
 	network, err := neat.NewNetwork(genome)
 	if err != nil {
@@ -69,6 +69,7 @@ func TestGradientCheck(t *testing.T) {
 
 	const epsilon = 1e-6
 	for _, connection := range genome.Connections {
+
 		index := genome.ConnectionIndex(connection.Innovation)
 		original := genome.Connections[index].Weight
 
@@ -79,10 +80,12 @@ func TestGradientCheck(t *testing.T) {
 		genome.Connections[index].Weight = original
 
 		numeric := (high - low) / (2 * epsilon)
-		if !almostEqual(analytic[connection.Innovation], numeric, 1e-6) {
+		if almostEqual(analytic[connection.Innovation], numeric, 1e-6) != true {
 			t.Fatalf("connection %d: analytic %v, numeric %v", connection.Innovation, analytic[connection.Innovation], numeric)
 		}
+
 	}
+
 }
 
 func xorGenome(weights []float64) *neat.Genome {
@@ -110,6 +113,7 @@ func xorGenome(weights []float64) *neat.Genome {
 }
 
 func TestTrainerLearnsXOR(t *testing.T) {
+
 	rng := random.New(7)
 	weights := make([]float64, 9)
 	for i := range weights {
@@ -134,6 +138,7 @@ func TestTrainerLearnsXOR(t *testing.T) {
 
 	outputs := make([]float64, network.OutputCount())
 	for _, pattern := range patterns {
+
 		if err := network.Activate([]float64{pattern[0], pattern[1]}, outputs); err != nil {
 			t.Fatalf("Activate: %v", err)
 		}
@@ -144,10 +149,13 @@ func TestTrainerLearnsXOR(t *testing.T) {
 		if predicted != pattern[2] {
 			t.Fatalf("pattern %v predicted %v", pattern, outputs[0])
 		}
+
 	}
+
 }
 
 func TestOptimizerJSONRoundTrip(t *testing.T) {
+
 	optimizer := NewSGD(0.5, 0.9)
 	optimizer.Update(1, 1, 0.1)
 	optimizer.Update(2, 1, -0.2)
@@ -168,19 +176,21 @@ func TestOptimizerJSONRoundTrip(t *testing.T) {
 
 	rms := NewRMSProp(0.01, 0.9, 1e-8, 0.001, 5)
 	rms.Update(3, 0.5, 0.3)
-	encodedRMS, _ := json.Marshal(rms)
-	restoredRMS := NewRMSProp(0.01, 0.9, 1e-8, 0.001, 5)
-	if err := json.Unmarshal(encodedRMS, restoredRMS); err != nil {
+	encoded_rms, _ := json.Marshal(rms)
+	restored_rms := NewRMSProp(0.01, 0.9, 1e-8, 0.001, 5)
+	if err := json.Unmarshal(encoded_rms, restored_rms); err != nil {
 		t.Fatalf("RMSProp Unmarshal: %v", err)
 	}
-	if !almostEqual(restoredRMS.squareAvg[3], rms.squareAvg[3], 1e-15) {
-		t.Fatalf("rmsprop state lost: %v vs %v", restoredRMS.squareAvg[3], rms.squareAvg[3])
+	if almostEqual(restored_rms.squareAvg[3], rms.squareAvg[3], 1e-15) != true {
+		t.Fatalf("rmsprop state lost: %v vs %v", restored_rms.squareAvg[3], rms.squareAvg[3])
 	}
+
 }
 
 // TestTrainerWeightWriteBack ensures gradients are applied to the genome (the
 // single source of truth) and survive a clone.
 func TestTrainerWeightWriteBack(t *testing.T) {
+
 	tracker := neat.NewInnovationTracker(2, 1)
 	genome := neat.NewGenome(2, 1, tracker, random.New(5))
 	network, err := neat.NewNetwork(genome)
@@ -198,11 +208,12 @@ func TestTrainerWeightWriteBack(t *testing.T) {
 	}
 	changed := false
 	for i, weight := range genome.WeightVector() {
-		if !almostEqual(weight, before[i], 0) {
+		if almostEqual(weight, before[i], 0) != true {
 			changed = true
 		}
 	}
-	if !changed {
+	if changed != true {
 		t.Fatalf("genome weights were not updated")
 	}
+
 }

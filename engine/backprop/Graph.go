@@ -1,10 +1,7 @@
 package backprop
 
-import (
-	"errors"
-
-	"github.com/cookiengineer/goneat/engine/neat"
-)
+import "github.com/cookiengineer/goneat/engine/neat"
+import "errors"
 
 // Graph is a differentiable evaluation of a neat.Network. Build one per
 // topology and reuse it across Forward/Backward calls; buffers are retained.
@@ -39,89 +36,112 @@ func (g *Graph) Network() *neat.Network { return g.network }
 // Forward evaluates the network and returns the output buffer. The returned
 // slice is owned by the graph and is valid until the next Forward call.
 func (g *Graph) Forward(inputs []float64) ([]float64, error) {
-	if len(inputs) < g.network.InputCount() {
-		return nil, errors.New("backprop: not enough inputs for network")
-	}
 
-	for key := range g.values {
-		g.values[key] = 0
-	}
-	for key := range g.pre {
-		g.pre[key] = 0
-	}
+	if len(inputs) >= g.network.InputCount() {
 
-	for index, id := range g.network.InputIDs() {
-		g.values[id] = inputs[index]
-	}
-	if bias, ok := g.network.Genome().BiasID(); ok {
-		g.values[bias] = 1
-	}
-
-	for _, id := range g.order {
-		node := g.network.Node(id)
-		if node.Type == neat.NodeInput || node.Type == neat.NodeBias {
-			continue
+		for key := range g.values {
+			g.values[key] = 0
 		}
-		g.evaluate(node)
+		for key := range g.pre {
+			g.pre[key] = 0
+		}
+
+		for index, id := range g.network.InputIDs() {
+			g.values[id] = inputs[index]
+		}
+		if bias, ok := g.network.Genome().BiasID(); ok {
+			g.values[bias] = 1
+		}
+
+		for _, id := range g.order {
+
+			node := g.network.Node(id)
+			if node.Type != neat.NodeInput && node.Type != neat.NodeBias {
+				g.evaluate(node)
+			}
+
+		}
+
+		for index, id := range g.network.OutputIDs() {
+			g.outputs[index] = g.values[id]
+		}
+		return g.outputs, nil
+
+	} else {
+		return nil, errors.New("Graph.Forward: not enough inputs for network")
 	}
 
-	for index, id := range g.network.OutputIDs() {
-		g.outputs[index] = g.values[id]
-	}
-	return g.outputs, nil
 }
 
 func (g *Graph) evaluate(node neat.NodeGene) {
+
 	indices := g.network.IncomingIndices(node.ID)
 	if len(indices) == 0 {
+
 		g.values[node.ID] = node.Activation.Apply(0)
 		g.pre[node.ID] = 0
-		return
-	}
 
-	if node.Activation == neat.ActivationMult {
+	} else if node.Activation == neat.ActivationMult {
+
 		product := 1.0
 		for _, index := range indices {
+
 			connection := g.network.Connection(index)
 			product *= connection.Weight * g.values[connection.In]
+
 		}
 		g.values[node.ID] = product
 		g.pre[node.ID] = product
-		return
+
+	} else {
+
+		sum := 0.0
+		for _, index := range indices {
+
+			connection := g.network.Connection(index)
+			sum += connection.Weight * g.values[connection.In]
+
+		}
+		g.pre[node.ID] = sum
+		g.values[node.ID] = node.Activation.Apply(sum)
+
 	}
 
-	sum := 0.0
-	for _, index := range indices {
-		connection := g.network.Connection(index)
-		sum += connection.Weight * g.values[connection.In]
-	}
-	g.pre[node.ID] = sum
-	g.values[node.ID] = node.Activation.Apply(sum)
 }
 
 // Backward computes gradients for the given targets and returns the loss. It
 // must be called after Forward.
 func (g *Graph) Backward(loss Loss, targets []float64) (float64, error) {
-	if len(targets) != len(g.outputs) {
-		return 0, errors.New("backprop: targets do not match output count")
+
+	if len(targets) == len(g.outputs) {
+
+		value, err := loss.Compute(g.outputs, targets, g.gradient)
+		if err == nil {
+
+			g.ZeroGradients()
+			g.AccumulateOutputGradient(g.gradient)
+			return value, nil
+
+		} else {
+			return 0, err
+		}
+
+	} else {
+		return 0, errors.New("Graph.Backward: targets do not match output count")
 	}
-	value, err := loss.Compute(g.outputs, targets, g.gradient)
-	if err != nil {
-		return 0, err
-	}
-	g.ZeroGradients()
-	g.AccumulateOutputGradient(g.gradient)
-	return value, nil
+
 }
 
 // ZeroGradients clears the accumulated dLoss/dValue and dLoss/dWeight state.
 func (g *Graph) ZeroGradients() {
+
 	for key := range g.dValues {
 		g.dValues[key] = 0
 	}
 	for key := range g.dWeights {
 		g.dWeights[key] = 0
 	}
+
 }
 
 // AccumulateOutputGradient seeds the output layer with the supplied gradient
@@ -130,62 +150,78 @@ func (g *Graph) ZeroGradients() {
 // several Forward passes. This is what enables differentiating a function that
 // queries a network many times (for example, a CPPN evaluated per substrate
 // connection).
-func (g *Graph) AccumulateOutputGradient(outputGradient []float64) {
+func (g *Graph) AccumulateOutputGradient(output_gradient []float64) {
+
 	for key := range g.dValues {
 		g.dValues[key] = 0
 	}
 	for index, id := range g.network.OutputIDs() {
-		if index < len(outputGradient) {
-			g.dValues[id] += outputGradient[index]
+		if index < len(output_gradient) {
+			g.dValues[id] += output_gradient[index]
 		}
 	}
 	for position := len(g.order) - 1; position >= 0; position-- {
+
 		id := g.order[position]
 		node := g.network.Node(id)
-		if node.Type == neat.NodeInput || node.Type == neat.NodeBias {
-			continue
+		if node.Type != neat.NodeInput && node.Type != neat.NodeBias {
+			g.accumulate(node)
 		}
-		g.accumulate(node)
+
 	}
+
 }
 
 func (g *Graph) accumulate(node neat.NodeGene) {
+
 	downstream := g.dValues[node.ID]
-	if downstream == 0 {
-		return
-	}
-	indices := g.network.IncomingIndices(node.ID)
-	if len(indices) == 0 {
-		return
-	}
+	if downstream != 0 {
 
-	if node.Activation == neat.ActivationMult {
-		// value = prod(weight_i * input_i); differentiate the product.
-		terms := make([]float64, len(indices))
-		for i, index := range indices {
-			connection := g.network.Connection(index)
-			terms[i] = connection.Weight * g.values[connection.In]
-		}
-		for i, index := range indices {
-			connection := g.network.Connection(index)
-			others := 1.0
-			for j := range terms {
-				if j != i {
-					others *= terms[j]
+		indices := g.network.IncomingIndices(node.ID)
+		if len(indices) > 0 {
+
+			if node.Activation == neat.ActivationMult {
+
+				// NOTE: A mult node is a product of weighted inputs, so each
+				// term's derivative is the product of all the other terms.
+				terms := make([]float64, len(indices))
+				for i, index := range indices {
+
+					connection := g.network.Connection(index)
+					terms[i] = connection.Weight * g.values[connection.In]
+
 				}
+				for i, index := range indices {
+
+					connection := g.network.Connection(index)
+					others := 1.0
+					for j := range terms {
+						if j != i {
+							others *= terms[j]
+						}
+					}
+					g.dValues[connection.In] += downstream * others * connection.Weight
+					g.dWeights[connection.Innovation] += downstream * others * g.values[connection.In]
+
+				}
+
+			} else {
+
+				derivative := downstream * node.Activation.Derivative(g.pre[node.ID])
+				for _, index := range indices {
+
+					connection := g.network.Connection(index)
+					g.dValues[connection.In] += derivative * connection.Weight
+					g.dWeights[connection.Innovation] += derivative * g.values[connection.In]
+
+				}
+
 			}
-			g.dValues[connection.In] += downstream * others * connection.Weight
-			g.dWeights[connection.Innovation] += downstream * others * g.values[connection.In]
+
 		}
-		return
+
 	}
 
-	derivative := downstream * node.Activation.Derivative(g.pre[node.ID])
-	for _, index := range indices {
-		connection := g.network.Connection(index)
-		g.dValues[connection.In] += derivative * connection.Weight
-		g.dWeights[connection.Innovation] += derivative * g.values[connection.In]
-	}
 }
 
 // WeightGradients returns dLoss/dWeight keyed by connection innovation.
