@@ -1,10 +1,7 @@
 package hyperneat
 
-import (
-	"testing"
-
-	"github.com/cookiengineer/goneat/engine/neat"
-)
+import "github.com/cookiengineer/goneat/engine/neat"
+import "testing"
 
 // evenCPPNGenome builds a CPPN whose outputs are even in x1 and x2:
 //
@@ -14,6 +11,7 @@ import (
 // HyperNEAT exploits to transfer a pattern from one side of the body to the
 // other.
 func evenCPPNGenome(outputs int) *neat.Genome {
+
 	nodes := []neat.NodeGene{
 		{ID: 0, Type: neat.NodeInput, Activation: neat.ActivationLinear},
 		{ID: 1, Type: neat.NodeInput, Activation: neat.ActivationLinear},
@@ -31,6 +29,7 @@ func evenCPPNGenome(outputs int) *neat.Genome {
 	}
 	innovation := 2
 	for output := 0; output < outputs; output++ {
+
 		id := 9 + output
 		nodes = append(nodes, neat.NodeGene{ID: id, Type: neat.NodeOutput, Activation: neat.ActivationLinear})
 		innovation++
@@ -39,11 +38,14 @@ func evenCPPNGenome(outputs int) *neat.Genome {
 		connections = append(connections, neat.ConnectionGene{Innovation: innovation, In: 8, Out: id, Weight: 1, Enabled: true})
 		innovation++
 		connections = append(connections, neat.ConnectionGene{Innovation: innovation, In: 6, Out: id, Weight: 0.5, Enabled: true})
+
 	}
 	return &neat.Genome{ID: 1, Nodes: nodes, Connections: connections}
+
 }
 
 func TestCPPNIsMirrorEven(t *testing.T) {
+
 	cppn, err := NewCPPN(evenCPPNGenome(1))
 	if err != nil {
 		t.Fatalf("NewCPPN: %v", err)
@@ -53,28 +55,33 @@ func TestCPPNIsMirrorEven(t *testing.T) {
 
 	for _, source := range sources {
 		for _, target := range targets {
+
 			original, err := cppn.Query(source, target)
 			if err != nil {
 				t.Fatalf("Query: %v", err)
 			}
-			originalValue := original[0]
+			original_value := original[0]
 			mirrored, err := cppn.Query(source.MirrorX(), target.MirrorX())
 			if err != nil {
 				t.Fatalf("Query mirrored: %v", err)
 			}
-			if !almostEqual(originalValue, mirrored[0]) {
-				t.Fatalf("cppn not mirror even: %v vs %v", originalValue, mirrored[0])
+			if almostEqual(original_value, mirrored[0]) != true {
+				t.Fatalf("cppn not mirror even: %v vs %v", original_value, mirrored[0])
 			}
+
 		}
 	}
+
 }
 
 // mirroredLayout reflects the inner layout across the YZ plane.
 type mirroredLayout struct{ inner SubstrateLayout }
 
-func (m mirroredLayout) NodePosition(index int, nodeType NodeType) (Point, error) {
-	point, err := m.inner.NodePosition(index, nodeType)
+func (m mirroredLayout) NodePosition(index int, node_type NodeType) (Point, error) {
+
+	point, err := m.inner.NodePosition(index, node_type)
 	return point.MirrorX(), err
+
 }
 func (m mirroredLayout) BiasCount() int   { return m.inner.BiasCount() }
 func (m mirroredLayout) InputCount() int  { return m.inner.InputCount() }
@@ -82,14 +89,17 @@ func (m mirroredLayout) HiddenCount() int { return m.inner.HiddenCount() }
 func (m mirroredLayout) OutputCount() int { return m.inner.OutputCount() }
 
 func connectionWeights(genome *neat.Genome) map[[2]int]float64 {
+
 	weights := map[[2]int]float64{}
 	for _, connection := range genome.Connections {
 		weights[[2]int{connection.In, connection.Out}] = connection.Weight
 	}
 	return weights
+
 }
 
 func TestSubstrateMirrorGeneralization(t *testing.T) {
+
 	cppn, err := NewCPPN(evenCPPNGenome(1))
 	if err != nil {
 		t.Fatalf("NewCPPN: %v", err)
@@ -103,24 +113,26 @@ func TestSubstrateMirrorGeneralization(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewSolver: %v", err)
 	}
-	mirroredSolver, err := NewSolver(mirroredLayout{inner: layout}, cppn, options)
+	mirrored_solver, err := NewSolver(mirroredLayout{inner: layout}, cppn, options)
 	if err != nil {
 		t.Fatalf("NewSolver mirrored: %v", err)
 	}
 
 	original := connectionWeights(solver.Genome())
-	mirrored := connectionWeights(mirroredSolver.Genome())
+	mirrored := connectionWeights(mirrored_solver.Genome())
 	if len(original) != len(mirrored) {
 		t.Fatalf("link counts differ: %d vs %d", len(original), len(mirrored))
 	}
 	for key, weight := range original {
-		if !almostEqual(weight, mirrored[key]) {
+		if almostEqual(weight, mirrored[key]) != true {
 			t.Fatalf("mirrored substrate weight differs at %v: %v vs %v", key, weight, mirrored[key])
 		}
 	}
+
 }
 
 func TestSubstrateActivates(t *testing.T) {
+
 	cppn, err := NewCPPN(evenCPPNGenome(1))
 	if err != nil {
 		t.Fatalf("NewCPPN: %v", err)
@@ -148,9 +160,11 @@ func TestSubstrateActivates(t *testing.T) {
 	if outputs[0] == 0 {
 		t.Logf("note: substrate output is zero for these weights")
 	}
+
 }
 
 func TestLinkExpressionOutput(t *testing.T) {
+
 	cppn, err := NewCPPN(evenCPPNGenome(2))
 	if err != nil {
 		t.Fatalf("NewCPPN: %v", err)
@@ -167,12 +181,15 @@ func TestLinkExpressionOutput(t *testing.T) {
 	if solver.LinkCount() == 0 {
 		t.Fatalf("LEO did not express any links")
 	}
+
 }
 
 func almostEqual(a, b float64) bool {
+
 	diff := a - b
 	if diff < 0 {
 		diff = -diff
 	}
 	return diff <= 1e-9
+
 }

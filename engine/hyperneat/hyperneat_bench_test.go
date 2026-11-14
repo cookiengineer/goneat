@@ -1,15 +1,13 @@
 package hyperneat
 
-import (
-	"testing"
-
-	"github.com/cookiengineer/goneat/engine/backprop"
-	"github.com/cookiengineer/goneat/engine/neat"
-)
+import "github.com/cookiengineer/goneat/engine/backprop"
+import "github.com/cookiengineer/goneat/engine/neat"
+import "testing"
 
 // BenchmarkSubstrateTrainStep measures one backprop step on a substrate's own
 // connection weights.
 func BenchmarkSubstrateTrainStep(b *testing.B) {
+
 	cppn, err := NewCPPN(cppnTrainerGenome(3))
 	if err != nil {
 		b.Fatalf("NewCPPN: %v", err)
@@ -37,11 +35,13 @@ func BenchmarkSubstrateTrainStep(b *testing.B) {
 			b.Fatalf("Learn: %v", err)
 		}
 	}
+
 }
 
-// BenchmarkCppnTrainStep measures one CPPN gradient step, which rebuilds the
+// BenchmarkCPPNTrainStep measures one CPPN gradient step, which rebuilds the
 // substrate and differentiates through every expressed link.
-func BenchmarkCppnTrainStep(b *testing.B) {
+func BenchmarkCPPNTrainStep(b *testing.B) {
+
 	cppn, err := NewCPPN(cppnTrainerGenome(3))
 	if err != nil {
 		b.Fatalf("NewCPPN: %v", err)
@@ -53,9 +53,9 @@ func BenchmarkCppnTrainStep(b *testing.B) {
 	options.OutputActivation = neat.ActivationTanh
 	layout := NewGridSubstrateLayout(1, 2, 1, 1)
 
-	trainer, err := NewCppnTrainer(cppn, layout, options, backprop.NewTrainer(backprop.NewSGD(0.01, 0.9), 4), backprop.MSELoss{})
+	trainer, err := NewCPPNTrainer(cppn, layout, options, backprop.NewTrainer(backprop.NewSGD(0.01, 0.9), 4), backprop.MSELoss{})
 	if err != nil {
-		b.Fatalf("NewCppnTrainer: %v", err)
+		b.Fatalf("NewCPPNTrainer: %v", err)
 	}
 	inputs := cppnTrainerDataset[0].Inputs
 	targets := cppnTrainerDataset[0].Targets
@@ -67,4 +67,5 @@ func BenchmarkCppnTrainStep(b *testing.B) {
 			b.Fatalf("Learn: %v", err)
 		}
 	}
+
 }

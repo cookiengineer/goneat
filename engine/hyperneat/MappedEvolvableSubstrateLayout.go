@@ -12,8 +12,8 @@ type MappedEvolvableSubstrateLayout struct {
 }
 
 // NewMappedEvolvableSubstrateLayout creates a layout with no hidden points yet.
-func NewMappedEvolvableSubstrateLayout(inputCount, outputCount int) *MappedEvolvableSubstrateLayout {
-	return &MappedEvolvableSubstrateLayout{inputCount: inputCount, outputCount: outputCount}
+func NewMappedEvolvableSubstrateLayout(input_count, output_count int) *MappedEvolvableSubstrateLayout {
+	return &MappedEvolvableSubstrateLayout{inputCount: input_count, outputCount: output_count}
 }
 
 // AddHiddenPoint registers a discovered hidden neuron.
@@ -32,34 +32,42 @@ func (l *MappedEvolvableSubstrateLayout) HiddenPoints() []Point {
 }
 
 // NodePosition implements SubstrateLayout.
-func (l *MappedEvolvableSubstrateLayout) NodePosition(index int, nodeType NodeType) (Point, error) {
+func (l *MappedEvolvableSubstrateLayout) NodePosition(index int, node_type NodeType) (Point, error) {
+
 	if index < 0 {
-		return Point{}, errors.New("hyperneat: negative node index")
+		return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: negative node index")
 	}
-	switch nodeType {
+	switch node_type {
+
 	case NodeBias:
-		if index != 0 {
-			return Point{}, errors.New("hyperneat: only one bias supported")
+		if index == 0 {
+			return Point{X: 0, Y: 0, Z: 0}, nil
+		} else {
+			return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: only one bias supported")
 		}
-		return Point{X: 0, Y: 0, Z: 0}, nil
 	case NodeInput:
-		if index >= l.inputCount {
-			return Point{}, errors.New("hyperneat: input index out of range")
+		if index < l.inputCount {
+			return Point{X: spread(index, l.inputCount), Y: -1, Z: 0}, nil
+		} else {
+			return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: input index out of range")
 		}
-		return Point{X: spread(index, l.inputCount), Y: -1, Z: 0}, nil
 	case NodeHidden:
-		if index >= len(l.hiddenPoints) {
-			return Point{}, errors.New("hyperneat: hidden index out of range")
+		if index < len(l.hiddenPoints) {
+			return l.hiddenPoints[index], nil
+		} else {
+			return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: hidden index out of range")
 		}
-		return l.hiddenPoints[index], nil
 	case NodeOutput:
-		if index >= l.outputCount {
-			return Point{}, errors.New("hyperneat: output index out of range")
+		if index < l.outputCount {
+			return Point{X: spread(index, l.outputCount), Y: 1, Z: 0}, nil
+		} else {
+			return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: output index out of range")
 		}
-		return Point{X: spread(index, l.outputCount), Y: 1, Z: 0}, nil
 	default:
-		return Point{}, errors.New("hyperneat: unknown node type")
+		return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: unknown node type")
+
 	}
+
 }
 
 // BiasCount implements SubstrateLayout.

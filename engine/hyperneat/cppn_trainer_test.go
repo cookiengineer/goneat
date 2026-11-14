@@ -1,13 +1,10 @@
 package hyperneat
 
-import (
-	"math"
-	"testing"
-
-	"github.com/cookiengineer/goneat/engine/backprop"
-	"github.com/cookiengineer/goneat/engine/neat"
-	"github.com/cookiengineer/goneat/engine/random"
-)
+import "github.com/cookiengineer/goneat/engine/backprop"
+import "github.com/cookiengineer/goneat/engine/neat"
+import "github.com/cookiengineer/goneat/engine/random"
+import "math"
+import "testing"
 
 // cppnTrainerDataset is a tiny linear regression task over four inputs.
 var cppnTrainerDataset = []struct {
@@ -21,23 +18,28 @@ var cppnTrainerDataset = []struct {
 }
 
 func cppnTrainerGenome(seed int64) *neat.Genome {
+
 	options := neat.DefaultOptions(CPPNInputs, 1)
 	options.OutputActivation = neat.ActivationTanh
 	options.InitialWeightStdDev = 0.5
 	tracker := neat.NewInnovationTracker(CPPNInputs, 1)
 	return neat.NewSeededGenome(options, tracker, random.New(seed))
+
 }
 
-func cppnTrainerLoss(t *testing.T, trainer *CppnTrainer, options Options, layout SubstrateLayout) float64 {
+func cppnTrainerLoss(t *testing.T, trainer *CPPNTrainer, options Options, layout SubstrateLayout) float64 {
+
 	t.Helper()
 	total := 0.0
 	for _, sample := range cppnTrainerDataset {
 		total += cppnSampleLoss(t, trainer, options, layout, sample.Inputs, sample.Targets)
 	}
 	return total / float64(len(cppnTrainerDataset))
+
 }
 
-func cppnSampleLoss(t *testing.T, trainer *CppnTrainer, options Options, layout SubstrateLayout, inputs, targets []float64) float64 {
+func cppnSampleLoss(t *testing.T, trainer *CPPNTrainer, options Options, layout SubstrateLayout, inputs, targets []float64) float64 {
+
 	t.Helper()
 	solver, err := NewSolver(layout, trainer.cppn, options)
 	if err != nil {
@@ -52,9 +54,11 @@ func cppnSampleLoss(t *testing.T, trainer *CppnTrainer, options Options, layout 
 		t.Fatalf("Compute: %v", err)
 	}
 	return value
+
 }
 
-func TestCppnTrainerReducesLoss(t *testing.T) {
+func TestCPPNTrainerReducesLoss(t *testing.T) {
+
 	cppn, err := NewCPPN(cppnTrainerGenome(3))
 	if err != nil {
 		t.Fatalf("NewCPPN: %v", err)
@@ -66,9 +70,9 @@ func TestCppnTrainerReducesLoss(t *testing.T) {
 	options.OutputActivation = neat.ActivationTanh
 
 	layout := NewGridSubstrateLayout(1, 2, 1, 1)
-	trainer, err := NewCppnTrainer(cppn, layout, options, backprop.NewTrainer(backprop.NewSGD(0.01, 0.9), 4), backprop.MSELoss{})
+	trainer, err := NewCPPNTrainer(cppn, layout, options, backprop.NewTrainer(backprop.NewSGD(0.01, 0.9), 4), backprop.MSELoss{})
 	if err != nil {
-		t.Fatalf("NewCppnTrainer: %v", err)
+		t.Fatalf("NewCPPNTrainer: %v", err)
 	}
 
 	initial := cppnTrainerLoss(t, trainer, options, layout)
@@ -87,12 +91,14 @@ func TestCppnTrainerReducesLoss(t *testing.T) {
 	if final > initial*0.5 {
 		t.Fatalf("cppn training reduced loss insufficiently: initial %.6f, final %.6f", initial, final)
 	}
+
 }
 
-// TestCppnTrainerGradientDirection checks the CPPN gradient against a small
+// TestCPPNTrainerGradientDirection checks the CPPN gradient against a small
 // numerical perturbation of a single CPPN weight, validating the chain rule
 // through the substrate.
-func TestCppnTrainerGradientDirection(t *testing.T) {
+func TestCPPNTrainerGradientDirection(t *testing.T) {
+
 	cppn, err := NewCPPN(cppnTrainerGenome(11))
 	if err != nil {
 		t.Fatalf("NewCPPN: %v", err)
@@ -104,9 +110,9 @@ func TestCppnTrainerGradientDirection(t *testing.T) {
 	options.OutputActivation = neat.ActivationTanh
 
 	layout := NewGridSubstrateLayout(1, 2, 1, 1)
-	trainer, err := NewCppnTrainer(cppn, layout, options, backprop.NewTrainer(backprop.NewSGD(0, 0), 0), backprop.MSELoss{})
+	trainer, err := NewCPPNTrainer(cppn, layout, options, backprop.NewTrainer(backprop.NewSGD(0, 0), 0), backprop.MSELoss{})
 	if err != nil {
-		t.Fatalf("NewCppnTrainer: %v", err)
+		t.Fatalf("NewCPPNTrainer: %v", err)
 	}
 
 	// Run one step to populate CPPN weight gradients. The optimizer has rate 0
@@ -120,6 +126,7 @@ func TestCppnTrainerGradientDirection(t *testing.T) {
 
 	const epsilon = 1e-5
 	for _, connection := range cppn.Genome().Connections {
+
 		gradient := gradients[connection.Innovation]
 		if math.Abs(gradient) < 1e-9 {
 			continue
@@ -138,5 +145,7 @@ func TestCppnTrainerGradientDirection(t *testing.T) {
 			t.Fatalf("cppn gradient mismatch for innovation %d: analytic %v, numeric %v",
 				connection.Innovation, gradient, numeric)
 		}
+
 	}
+
 }

@@ -1,12 +1,10 @@
 package hyperneat
 
-import (
-	"testing"
-
-	"github.com/cookiengineer/goneat/engine/neat"
-)
+import "github.com/cookiengineer/goneat/engine/neat"
+import "testing"
 
 func TestDiscoverHiddenPoints(t *testing.T) {
+
 	cppn, err := NewCPPN(evenCPPNGenome(1))
 	if err != nil {
 		t.Fatalf("NewCPPN: %v", err)
@@ -24,9 +22,11 @@ func TestDiscoverHiddenPoints(t *testing.T) {
 			t.Fatalf("discovered point outside hypercube: %+v", point)
 		}
 	}
+
 }
 
 func TestEvolvableSubstrateBuildsSolver(t *testing.T) {
+
 	cppn, err := NewCPPN(evenCPPNGenome(1))
 	if err != nil {
 		t.Fatalf("NewCPPN: %v", err)
@@ -57,4 +57,5 @@ func TestEvolvableSubstrateBuildsSolver(t *testing.T) {
 	if err := solver.Activate([]float64{0.4, -0.4}, outputs); err != nil {
 		t.Fatalf("Activate: %v", err)
 	}
+
 }
