@@ -1,25 +1,25 @@
 package agent
 
-import (
-	"math"
-	"testing"
-
-	"github.com/cookiengineer/goneat/engine/backprop"
-	"github.com/cookiengineer/goneat/engine/hyperneat"
-	"github.com/cookiengineer/goneat/engine/neat"
-	"github.com/cookiengineer/goneat/engine/random"
-)
+import "github.com/cookiengineer/goneat/engine/backprop"
+import "github.com/cookiengineer/goneat/engine/hyperneat"
+import "github.com/cookiengineer/goneat/engine/neat"
+import "github.com/cookiengineer/goneat/engine/random"
+import "math"
+import "testing"
 
 func almostEqual(a, b float64) bool { return math.Abs(a-b) <= 1e-9 }
 
 func newGenome() *neat.Genome {
+
 	tracker := neat.NewInnovationTracker(2, 1)
 	genome := neat.NewGenome(2, 1, tracker, random.New(3))
 	genome.ID = 1
 	return genome
+
 }
 
 func TestAgentRewardAccumulatesFitness(t *testing.T) {
+
 	agent := NewAgent("a", nil)
 	if err := agent.Reward(2, nil); err != nil {
 		t.Fatalf("Reward: %v", err)
@@ -27,12 +27,14 @@ func TestAgentRewardAccumulatesFitness(t *testing.T) {
 	if err := agent.Punish(-3, nil); err != nil {
 		t.Fatalf("Punish: %v", err)
 	}
-	if !almostEqual(agent.Fitness, -1) {
+	if almostEqual(agent.Fitness, -1) != true {
 		t.Fatalf("fitness = %v, want -1", agent.Fitness)
 	}
+
 }
 
 func TestRewardTriggersLearning(t *testing.T) {
+
 	brain, err := NewNEATBrain(newGenome())
 	if err != nil {
 		t.Fatalf("NewNEATBrain: %v", err)
@@ -53,16 +55,18 @@ func TestRewardTriggersLearning(t *testing.T) {
 	after := brain.Weights()
 	changed := false
 	for i := range before {
-		if !almostEqual(before[i], after[i]) {
+		if almostEqual(before[i], after[i]) != true {
 			changed = true
 		}
 	}
-	if !changed {
+	if changed != true {
 		t.Fatalf("reward did not change brain weights")
 	}
+
 }
 
 func TestCloneIndependence(t *testing.T) {
+
 	brain, err := NewNEATBrain(newGenome())
 	if err != nil {
 		t.Fatalf("NewNEATBrain: %v", err)
@@ -75,13 +79,15 @@ func TestCloneIndependence(t *testing.T) {
 	}
 	after := brain.Weights()
 	for i := range before {
-		if !almostEqual(before[i], after[i]) {
+		if almostEqual(before[i], after[i]) != true {
 			t.Fatalf("clone shares weight storage")
 		}
 	}
+
 }
 
 func TestEncodeDecodePreservesOutputs(t *testing.T) {
+
 	brain, err := NewNEATBrain(newGenome())
 	if err != nil {
 		t.Fatalf("NewNEATBrain: %v", err)
@@ -104,12 +110,14 @@ func TestEncodeDecodePreservesOutputs(t *testing.T) {
 	if err := restored.Activate(inputs, decoded); err != nil {
 		t.Fatalf("Activate restored: %v", err)
 	}
-	if !almostEqual(original[0], decoded[0]) {
+	if almostEqual(original[0], decoded[0]) != true {
 		t.Fatalf("outputs differ: %v vs %v", original[0], decoded[0])
 	}
+
 }
 
 func TestBackpropBrainLearnsXOR(t *testing.T) {
+
 	brain, err := NewBackpropBrain(2, 1, 4, neat.ActivationTanh, backprop.NewSGD(0.5, 0.9), 10, random.New(11))
 	if err != nil {
 		t.Fatalf("NewBackpropBrain: %v", err)
@@ -127,6 +135,7 @@ func TestBackpropBrainLearnsXOR(t *testing.T) {
 
 	outputs := make([]float64, 1)
 	for _, pattern := range patterns {
+
 		if err := brain.Activate([]float64{pattern[0], pattern[1]}, outputs); err != nil {
 			t.Fatalf("Activate: %v", err)
 		}
@@ -137,25 +146,28 @@ func TestBackpropBrainLearnsXOR(t *testing.T) {
 		if predicted != pattern[2] {
 			t.Fatalf("pattern %v predicted %v", pattern, outputs[0])
 		}
+
 	}
+
 }
 
 func TestHyperNeatBrainTrains(t *testing.T) {
+
 	// Build a small fixed CPPN and substrate.
-	cppnOptions := neat.DefaultOptions(hyperneat.CPPNInputs, 1)
-	cppnOptions.OutputActivation = neat.ActivationTanh
+	cppn_options := neat.DefaultOptions(hyperneat.CPPNInputs, 1)
+	cppn_options.OutputActivation = neat.ActivationTanh
 	tracker := neat.NewInnovationTracker(hyperneat.CPPNInputs, 1)
-	cppnGenome := neat.NewSeededGenome(cppnOptions, tracker, random.New(13))
-	cppn, err := hyperneat.NewCPPN(cppnGenome)
+	cppn_genome := neat.NewSeededGenome(cppn_options, tracker, random.New(13))
+	cppn, err := hyperneat.NewCPPN(cppn_genome)
 	if err != nil {
 		t.Fatalf("NewCPPN: %v", err)
 	}
 
-	substrateOptions := hyperneat.DefaultOptions()
-	substrateOptions.LinkThreshold = 0.0
-	substrateOptions.OutputActivation = neat.ActivationTanh
+	substrate_options := hyperneat.DefaultOptions()
+	substrate_options.LinkThreshold = 0.0
+	substrate_options.OutputActivation = neat.ActivationTanh
 	layout := hyperneat.NewGridSubstrateLayout(1, 2, 1, 1)
-	solver, err := hyperneat.NewSolver(layout, cppn, substrateOptions)
+	solver, err := hyperneat.NewSolver(layout, cppn, substrate_options)
 	if err != nil {
 		t.Fatalf("NewSolver: %v", err)
 	}
@@ -178,11 +190,12 @@ func TestHyperNeatBrainTrains(t *testing.T) {
 	after := brain.Weights()
 	changed := false
 	for i := range before {
-		if !almostEqual(before[i], after[i]) {
+		if almostEqual(before[i], after[i]) != true {
 			changed = true
 		}
 	}
-	if !changed {
+	if changed != true {
 		t.Fatalf("substrate weights did not change after gradient training")
 	}
+
 }
