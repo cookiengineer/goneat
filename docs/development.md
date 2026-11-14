@@ -1,4 +1,4 @@
-# AGENTS.md
+# Development Guide
 
 ## Project
 
@@ -36,6 +36,7 @@ There is no external linter configured; `gofmt` + `go vet` are the gate.
 
 ## Conventions
 
+- Follow `docs/codestyle.md` for all Go code in this repository.
 - Human-readable names for variables, functions, types and packages.
 - Categorical packages: `engine/neat`, `engine/backprop`, `engine/hyperneat`,
   `engine/vector`, `adapter`, `agent`, `simulation`.

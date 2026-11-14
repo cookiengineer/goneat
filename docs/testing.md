@@ -180,12 +180,12 @@ diff before.txt after.txt
 
 ```go
 type Task interface {
-    Name() string
-    InputCount() int
-    OutputCount() int
-    Evaluate(genome *neat.Genome) (float64, error)
-    Solved(genome *neat.Genome) bool
-    Trainer() neat.PhaseTrainer
+	Name() string
+	InputCount() int
+	OutputCount() int
+	Evaluate(genome *neat.Genome) (float64, error)
+	Solved(genome *neat.Genome) bool
+	Trainer() neat.PhaseTrainer
 }
 ```
 
