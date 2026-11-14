@@ -1,16 +1,13 @@
 package simulation
 
-import (
-	"context"
-	"encoding/json"
-	"math"
-	"os"
-	"path/filepath"
-	"testing"
-
-	"github.com/cookiengineer/goneat/agent"
-	"github.com/cookiengineer/goneat/engine/neat"
-)
+import "github.com/cookiengineer/goneat/agent"
+import "github.com/cookiengineer/goneat/engine/neat"
+import "context"
+import "encoding/json"
+import "math"
+import "os"
+import "path/filepath"
+import "testing"
 
 // testWorld is a deterministic environment: each agent controls one value that
 // moves toward a target. It is intentionally simple so runner equivalence and
@@ -33,40 +30,47 @@ type testWorldState struct {
 	SeedUsed  int64     `json:"seed_used"`
 }
 
-func newTestWorld(agentCount, sensorDimensions, controlDimensions, maxTicks int) *testWorld {
+func newTestWorld(agent_count, sensor_dimensions, control_dimensions, max_ticks int) *testWorld {
 	return &testWorld{
-		sensorDimensions:  sensorDimensions,
-		controlDimensions: controlDimensions,
-		agentCount:        agentCount,
-		maxTicks:          maxTicks,
+		sensorDimensions:  sensor_dimensions,
+		controlDimensions: control_dimensions,
+		agentCount:        agent_count,
+		maxTicks:          max_ticks,
 		Target:            0.5,
-		positions:         make([]float64, agentCount),
+		positions:         make([]float64, agent_count),
 	}
 }
 
 func (w *testWorld) Reset(seed int64) {
+
 	w.ticks = 0
 	w.seedUsed = seed
 	for i := range w.positions {
 		w.positions[i] = float64((seed+int64(i*131))%100) / 100.0
 	}
+
 }
 
 func (w *testWorld) SensorDimensions() int  { return w.sensorDimensions }
 func (w *testWorld) ControlDimensions() int { return w.controlDimensions }
 
 func (w *testWorld) Sensors() [][]float64 {
+
 	frames := make([][]float64, w.agentCount)
 	for i := range frames {
+
 		frame := make([]float64, w.sensorDimensions)
 		frame[0] = w.positions[i]
 		frames[i] = frame
+
 	}
 	return frames
+
 }
 
 func (w *testWorld) Apply(controls [][]float64) {
 	for i := range w.positions {
+
 		if i >= len(controls) || len(controls[i]) == 0 {
 			continue
 		}
@@ -77,17 +81,20 @@ func (w *testWorld) Apply(controls [][]float64) {
 		if w.positions[i] < -1 {
 			w.positions[i] = -1
 		}
+
 	}
 }
 
 func (w *testWorld) Step(float64) { w.ticks++ }
 
 func (w *testWorld) Done() []bool {
+
 	done := make([]bool, w.agentCount)
 	for i := range done {
 		done[i] = w.ticks >= w.maxTicks
 	}
 	return done
+
 }
 
 func (w *testWorld) Snapshot() ([]byte, error) {
@@ -95,6 +102,7 @@ func (w *testWorld) Snapshot() ([]byte, error) {
 }
 
 func (w *testWorld) Restore(data []byte) error {
+
 	var state testWorldState
 	if err := json.Unmarshal(data, &state); err != nil {
 		return err
@@ -103,9 +111,11 @@ func (w *testWorld) Restore(data []byte) error {
 	w.ticks = state.Ticks
 	w.seedUsed = state.SeedUsed
 	return nil
+
 }
 
 func smallPopulation(seed int64) *neat.Population {
+
 	options := neat.DefaultOptions(1, 1)
 	options.PopulationSize = 8
 	options.Seed = seed
@@ -118,9 +128,11 @@ func smallPopulation(seed int64) *neat.Population {
 		panic(err)
 	}
 	return population
+
 }
 
 func closenessReward(step *StepContext, a *agent.Agent) (float64, *agent.Training) {
+
 	index := step.AgentIndex(a.ID)
 	if index < 0 || index >= len(step.Sensors) {
 		return 0, nil
@@ -128,10 +140,13 @@ func closenessReward(step *StepContext, a *agent.Agent) (float64, *agent.Trainin
 	world := step.World.(*testWorld)
 	distance := math.Abs(step.Sensors[index][0] - world.Target)
 	return -distance, nil
+
 }
 
 func TestRunnersProduceIdenticalResults(t *testing.T) {
+
 	run := func(runner Runner) (string, string) {
+
 		population := smallPopulation(2024)
 		world := newTestWorld(population.Options().PopulationSize, 1, 1, 20)
 		simulation, err := NewSimulation(world, population, Options{
@@ -148,22 +163,25 @@ func TestRunnersProduceIdenticalResults(t *testing.T) {
 			t.Fatalf("RunGeneration: %v", err)
 		}
 		genomes, _ := json.Marshal(population.Genomes())
-		worldState, _ := world.Snapshot()
-		return string(genomes), string(worldState)
+		world_state, _ := world.Snapshot()
+		return string(genomes), string(world_state)
+
 	}
 
-	inlineGenomes, inlineWorld := run(InlineRunner{})
-	channelGenomes, channelWorld := run(ChannelRunner{})
+	inline_genomes, inline_world := run(InlineRunner{})
+	channel_genomes, channel_world := run(ChannelRunner{})
 
-	if inlineGenomes != channelGenomes {
+	if inline_genomes != channel_genomes {
 		t.Fatalf("InlineRunner and ChannelRunner produced different genomes")
 	}
-	if inlineWorld != channelWorld {
+	if inline_world != channel_world {
 		t.Fatalf("InlineRunner and ChannelRunner produced different world states")
 	}
+
 }
 
 func TestCallbacksAdjustFitnessAndTrain(t *testing.T) {
+
 	options := neat.DefaultOptions(1, 1)
 	options.PopulationSize = 4
 	options.Seed = 5
@@ -171,7 +189,7 @@ func TestCallbacksAdjustFitnessAndTrain(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewPopulation: %v", err)
 	}
-	initialWeights := population.Genomes()[0].WeightVector()
+	initial_weights := population.Genomes()[0].WeightVector()
 
 	world := newTestWorld(4, 1, 1, 10)
 	simulation, err := NewSimulation(world, population, Options{
@@ -180,6 +198,7 @@ func TestCallbacksAdjustFitnessAndTrain(t *testing.T) {
 		Seed:   3,
 		Runner: InlineRunner{},
 		Reward: func(step *StepContext, a *agent.Agent) (float64, *agent.Training) {
+
 			index := step.AgentIndex(a.ID)
 			if index < 0 {
 				return 0, nil
@@ -191,6 +210,7 @@ func TestCallbacksAdjustFitnessAndTrain(t *testing.T) {
 				Iterations: 1,
 			}
 			return 0.5, training
+
 		},
 	})
 	if err != nil {
@@ -206,20 +226,23 @@ func TestCallbacksAdjustFitnessAndTrain(t *testing.T) {
 			t.Fatalf("genome %d fitness was not updated", a)
 		}
 	}
-	finalWeights := population.Genomes()[0].WeightVector()
+	final_weights := population.Genomes()[0].WeightVector()
 	changed := false
-	for i := range initialWeights {
-		if math.Abs(initialWeights[i]-finalWeights[i]) > 1e-12 {
+	for i := range initial_weights {
+		if math.Abs(initial_weights[i]-final_weights[i]) > 1e-12 {
 			changed = true
 		}
 	}
-	if !changed {
+	if changed != true {
 		t.Fatalf("training sample did not change weights")
 	}
+
 }
 
 func TestSnapshotResumeMatchesUninterrupted(t *testing.T) {
+
 	build := func() (*Simulation, *testWorld, *neat.Population) {
+
 		population := smallPopulation(4242)
 		world := newTestWorld(population.Options().PopulationSize, 1, 1, 15)
 		simulation, err := NewSimulation(world, population, Options{
@@ -233,10 +256,11 @@ func TestSnapshotResumeMatchesUninterrupted(t *testing.T) {
 			t.Fatalf("NewSimulation: %v", err)
 		}
 		return simulation, world, population
+
 	}
 
 	// Uninterrupted: 4 generations.
-	continuous, _, continuousPopulation := build()
+	continuous, _, continuous_population := build()
 	for i := 0; i < 4; i++ {
 		if _, err := continuous.RunGeneration(context.Background()); err != nil {
 			t.Fatalf("continuous: %v", err)
@@ -255,8 +279,8 @@ func TestSnapshotResumeMatchesUninterrupted(t *testing.T) {
 		t.Fatalf("Snapshot: %v", err)
 	}
 
-	freshWorld := newTestWorld(smallPopulation(4242).Options().PopulationSize, 1, 1, 15)
-	restored, err := RestoreSimulation(snapshot, freshWorld)
+	fresh_world := newTestWorld(smallPopulation(4242).Options().PopulationSize, 1, 1, 15)
+	restored, err := RestoreSimulation(snapshot, fresh_world)
 	if err != nil {
 		t.Fatalf("RestoreSimulation: %v", err)
 	}
@@ -268,17 +292,19 @@ func TestSnapshotResumeMatchesUninterrupted(t *testing.T) {
 		}
 	}
 
-	continuousJSON, _ := json.Marshal(continuousPopulation.Genomes())
-	restoredJSON, _ := json.Marshal(restored.Population().Genomes())
-	if string(continuousJSON) != string(restoredJSON) {
+	continuous_json, _ := json.Marshal(continuous_population.Genomes())
+	restored_json, _ := json.Marshal(restored.Population().Genomes())
+	if string(continuous_json) != string(restored_json) {
 		t.Fatalf("restored run diverged from uninterrupted run")
 	}
 	if continuous.Generation() != restored.Generation() {
 		t.Fatalf("generations differ: %d vs %d", continuous.Generation(), restored.Generation())
 	}
+
 }
 
 func TestAutoSaveAndLoad(t *testing.T) {
+
 	dir := t.TempDir()
 	path := filepath.Join(dir, "pong_snapshot.json")
 
@@ -323,4 +349,5 @@ func TestAutoSaveAndLoad(t *testing.T) {
 	if restored.Generation() != 4 {
 		t.Fatalf("restored generation after resume = %d, want 4", restored.Generation())
 	}
+
 }

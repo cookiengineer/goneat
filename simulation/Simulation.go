@@ -1,37 +1,43 @@
 package simulation
 
-import (
-	"context"
-	"errors"
-	"fmt"
+import "github.com/cookiengineer/goneat/agent"
+import "github.com/cookiengineer/goneat/engine/neat"
+import "context"
+import "encoding/json"
+import "errors"
+import "fmt"
+import "os"
 
-	"github.com/cookiengineer/goneat/agent"
-	"github.com/cookiengineer/goneat/engine/neat"
-)
+// Snapshot serializes the simulation: the world's own state plus the full
+// genome population (including RNG and innovation state). Partial training
+// phases can be saved and resumed exactly with RestoreSimulation.
+func (s *Simulation) Snapshot() ([]byte, error) {
 
-// Options configures a Simulation.
-type Options struct {
-	// Ticks is the maximum ticks per episode.
-	Ticks int
-	// DT is the timestep handed to World.Step.
-	DT float64
-	// Seed seeds the world reset schedule.
-	Seed int64
-	// Runner defaults to ChannelRunner when nil.
-	Runner Runner
-	// Reward and Punish are the user's per-tick callbacks.
-	Reward RewardFunc
-	Punish PunishFunc
-	// Observer receives generation statistics.
-	Observer neat.Observer
-	// BrainFactory builds a brain for a genome. It defaults to NEATBrain.
-	BrainFactory func(genome *neat.Genome) (agent.Brain, error)
-	// AutoSavePath, when non-empty, writes a snapshot to this path every
-	// AutoSaveEvery generations so partial training is persisted to disk.
-	AutoSavePath string
-	// AutoSaveEvery is the checkpoint interval in generations. A value <= 0
-	// disables automatic snapshots.
-	AutoSaveEvery int
+	world_state, world_err := s.world.Snapshot()
+	if world_err == nil {
+
+		population_state, population_err := s.population.Encode()
+		if population_err == nil {
+			return json.Marshal(snapshotState{
+				Format:        snapshotFormat,
+				Version:       snapshotVersion,
+				Seed:          s.seed,
+				Generation:    s.generation,
+				Ticks:         s.ticks,
+				DT:            s.dt,
+				AutoSavePath:  s.autoSavePath,
+				AutoSaveEvery: s.autoSaveEvery,
+				World:         world_state,
+				Population:    population_state,
+			})
+		} else {
+			return nil, fmt.Errorf("Simulation.Snapshot: population snapshot: %s", population_err.Error())
+		}
+
+	} else {
+		return nil, fmt.Errorf("Simulation.Snapshot: world snapshot: %s", world_err.Error())
+	}
+
 }
 
 // Simulation runs a population of agents against a World, generation by
@@ -59,14 +65,17 @@ type Simulation struct {
 
 // NewSimulation validates the inputs and returns a ready simulation.
 func NewSimulation(world World, population *neat.Population, options Options) (*Simulation, error) {
+
 	if world == nil {
-		return nil, errors.New("simulation: nil world")
+		return nil, errors.New("simulation.NewSimulation: nil world")
 	}
+
 	if population == nil {
-		return nil, errors.New("simulation: nil population")
+		return nil, errors.New("simulation.NewSimulation: nil population")
 	}
+
 	if world.SensorDimensions() <= 0 || world.ControlDimensions() <= 0 {
-		return nil, errors.New("simulation: world dimensions must be positive")
+		return nil, errors.New("simulation.NewSimulation: world dimensions must be positive")
 	}
 
 	simulation := &Simulation{
@@ -83,21 +92,39 @@ func NewSimulation(world World, population *neat.Population, options Options) (*
 		autoSavePath:  options.AutoSavePath,
 		autoSaveEvery: options.AutoSaveEvery,
 	}
+
 	if simulation.runner == nil {
 		simulation.runner = ChannelRunner{}
 	}
+
 	if simulation.brainFactory == nil {
 		simulation.brainFactory = func(genome *neat.Genome) (agent.Brain, error) {
 			return agent.NewNEATBrain(genome)
 		}
 	}
+
 	if simulation.ticks <= 0 {
 		simulation.ticks = 1000
 	}
+
 	if simulation.dt <= 0 {
 		simulation.dt = 1.0 / 60.0
 	}
+
 	return simulation, nil
+
+}
+
+// SaveTo writes a snapshot to a file, creating or truncating it.
+func (s *Simulation) SaveTo(path string) error {
+
+	data, snapshot_err := s.Snapshot()
+	if snapshot_err == nil {
+		return os.WriteFile(path, data, 0o644)
+	} else {
+		return snapshot_err
+	}
+
 }
 
 // World returns the environment.
@@ -130,8 +157,10 @@ func (s *Simulation) SetObserver(observer neat.Observer) { s.observer = observer
 // SetAutoSave configures periodic snapshotting. A path of "" or an interval
 // <= 0 disables it.
 func (s *Simulation) SetAutoSave(path string, every int) {
+
 	s.autoSavePath = path
 	s.autoSaveEvery = every
+
 }
 
 // AutoSavePath returns the configured autosave path.
@@ -140,86 +169,133 @@ func (s *Simulation) AutoSavePath() string { return s.autoSavePath }
 // RunEpisode builds one agent per genome and plays a single episode. Fitness
 // accumulated by the callbacks stays on the genomes.
 func (s *Simulation) RunEpisode(ctx context.Context) error {
-	agents, err := s.buildAgents()
-	if err != nil {
-		return err
-	}
-	s.world.Reset(s.population.RNG().Int63())
-	if err := s.runner.Run(ctx, s.world, agents, RunConfig{
-		Ticks:  s.ticks,
-		DT:     s.dt,
-		Reward: s.reward,
-		Punish: s.punish,
-	}); err != nil {
-		return err
+
+	agents, build_err := s.buildAgents()
+	if build_err == nil {
+
+		s.world.Reset(s.population.RNG().Int63())
+
+		run_err := s.runner.Run(ctx, s.world, agents, RunConfig{
+			Ticks:  s.ticks,
+			DT:     s.dt,
+			Reward: s.reward,
+			Punish: s.punish,
+		})
+		if run_err == nil {
+
+			// NOTE: Fitness lives on the agent during an episode; transfer it
+			// to the genome, which is the unit of evolution.
+			genomes := s.population.Genomes()
+			for index, current := range agents {
+				if index < len(genomes) {
+					genomes[index].Fitness = current.Fitness
+				}
+			}
+
+			return nil
+
+		} else {
+			return run_err
+		}
+
+	} else {
+		return build_err
 	}
 
-	// Fitness lives on the agent during an episode; transfer it to the genome,
-	// which is the unit of evolution.
-	genomes := s.population.Genomes()
-	for index, current := range agents {
-		if index < len(genomes) {
-			genomes[index].Fitness = current.Fitness
-		}
-	}
-	return nil
 }
 
 // RunGeneration plays an episode and then evolves the population.
 func (s *Simulation) RunGeneration(ctx context.Context) (neat.GenerationStats, error) {
-	if err := s.RunEpisode(ctx); err != nil {
-		return neat.GenerationStats{}, err
-	}
-	stats, err := s.population.Epoch(alreadyEvaluated{}, s.observer)
-	if err != nil {
-		return neat.GenerationStats{}, err
-	}
-	s.generation = s.population.Generation()
-	s.lastStats = stats
-	s.history = append(s.history, stats)
 
-	if s.autoSavePath != "" && s.autoSaveEvery > 0 && s.generation%s.autoSaveEvery == 0 {
-		if err := s.SaveTo(s.autoSavePath); err != nil {
-			return stats, fmt.Errorf("simulation: autosave: %w", err)
+	episode_err := s.RunEpisode(ctx)
+	if episode_err == nil {
+
+		stats, epoch_err := s.population.Epoch(alreadyEvaluated{}, s.observer)
+		if epoch_err == nil {
+
+			s.generation = s.population.Generation()
+			s.lastStats = stats
+			s.history = append(s.history, stats)
+
+			if s.autoSavePath != "" && s.autoSaveEvery > 0 && s.generation%s.autoSaveEvery == 0 {
+
+				save_err := s.SaveTo(s.autoSavePath)
+				if save_err == nil {
+					return stats, nil
+				} else {
+					return stats, fmt.Errorf("Simulation.RunGeneration: autosave: %s", save_err.Error())
+				}
+
+			} else {
+				return stats, nil
+			}
+
+		} else {
+			return neat.GenerationStats{}, epoch_err
 		}
+
+	} else {
+		return neat.GenerationStats{}, episode_err
 	}
-	return stats, nil
+
 }
 
 // RunGenerations runs RunGeneration count times or until the context is
 // cancelled.
 func (s *Simulation) RunGenerations(ctx context.Context, count int) ([]neat.GenerationStats, error) {
+
 	stats := make([]neat.GenerationStats, 0, count)
-	for i := 0; i < count; i++ {
-		if err := ctx.Err(); err != nil {
-			return stats, err
+
+	var run_err error
+	for index := 0; index < count && run_err == nil; index++ {
+
+		run_err = ctx.Err()
+		if run_err == nil {
+
+			var stat neat.GenerationStats
+			stat, run_err = s.RunGeneration(ctx)
+			if run_err == nil {
+				stats = append(stats, stat)
+			}
+
 		}
-		stat, err := s.RunGeneration(ctx)
-		if err != nil {
-			return stats, err
-		}
-		stats = append(stats, stat)
+
 	}
-	return stats, nil
+
+	if run_err == nil {
+		return stats, nil
+	} else {
+		return stats, run_err
+	}
+
 }
 
 func (s *Simulation) buildAgents() ([]*agent.Agent, error) {
+
 	genomes := s.population.Genomes()
 	agents := make([]*agent.Agent, len(genomes))
+
+	var build_err error
 	for index, genome := range genomes {
-		brain, err := s.brainFactory(genome)
-		if err != nil {
-			return nil, fmt.Errorf("simulation: build brain for genome %d: %w", genome.ID, err)
+
+		if build_err == nil {
+
+			var brain agent.Brain
+			brain, build_err = s.brainFactory(genome)
+			if build_err == nil {
+				agents[index] = agent.NewAgent(fmt.Sprintf("genome-%d", genome.ID), brain)
+			} else {
+				build_err = fmt.Errorf("Simulation.buildAgents: build brain for genome %d: %s", genome.ID, build_err.Error())
+			}
+
 		}
-		agents[index] = agent.NewAgent(fmt.Sprintf("genome-%d", genome.ID), brain)
+
 	}
-	return agents, nil
-}
 
-// alreadyEvaluated is used after a world episode has assigned fitness to every
-// genome; it lets Population.Epoch perform only speciaton and reproduction.
-type alreadyEvaluated struct{}
+	if build_err == nil {
+		return agents, nil
+	} else {
+		return nil, build_err
+	}
 
-func (alreadyEvaluated) Evaluate(genome *neat.Genome) (float64, error) {
-	return genome.Fitness, nil
 }
