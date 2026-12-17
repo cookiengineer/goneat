@@ -9,13 +9,12 @@ func runInlineTick(tick int, ctx context.Context, world World, agents []*agent.A
 		return false, err
 	}
 
-	sensors := world.Sensors()
+	sensors, sensor_err := validateSensorFrames(world, agents)
+	if sensor_err != nil {
+		return false, sensor_err
+	}
 	var activate_err error
 	for index, current := range agents {
-
-		if index >= len(sensors) {
-			break
-		}
 
 		if err := current.Activate(sensors[index], outputs[index]); err != nil {
 
@@ -33,7 +32,7 @@ func runInlineTick(tick int, ctx context.Context, world World, agents []*agent.A
 
 		feedback_err := applyFeedback(buildStepContext(tick, world, sensors, outputs, agents), agents, config)
 		if feedback_err == nil {
-			return allDone(world.Done()), nil
+			return validateDone(world.Done(), len(agents))
 		} else {
 			return false, feedback_err
 		}

@@ -44,7 +44,11 @@ func (r ChannelRunner) Run(ctx context.Context, world World, agents []*agent.Age
 
 				outputs := make([]float64, output_dimensions)
 				activate_err := agent_current.Activate(frame, outputs)
-				port.Outputs <- ActivationResult{Outputs: outputs, Err: activate_err}
+				select {
+				case port.Outputs <- ActivationResult{Outputs: outputs, Err: activate_err}:
+				case <-ctx.Done():
+					return
+				}
 
 			}
 

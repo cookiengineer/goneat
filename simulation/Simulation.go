@@ -2,6 +2,7 @@ package simulation
 
 import "github.com/cookiengineer/goneat/agent"
 import "github.com/cookiengineer/goneat/engine/neat"
+import "github.com/cookiengineer/goneat/engine/random"
 import "context"
 import "encoding/json"
 import "errors"
@@ -18,18 +19,26 @@ func (s *Simulation) Snapshot() ([]byte, error) {
 
 		population_state, population_err := s.population.Encode()
 		if population_err == nil {
-			return json.Marshal(snapshotState{
-				Format:        snapshotFormat,
-				Version:       snapshotVersion,
-				Seed:          s.seed,
-				Generation:    s.generation,
-				Ticks:         s.ticks,
-				DT:            s.dt,
-				AutoSavePath:  s.autoSavePath,
-				AutoSaveEvery: s.autoSaveEvery,
-				World:         world_state,
-				Population:    population_state,
-			})
+			world_rng, rng_err := json.Marshal(s.worldRNG)
+			if rng_err == nil {
+				return json.Marshal(snapshotState{
+					Format:        snapshotFormat,
+					Version:       snapshotVersion,
+					Seed:          s.seed,
+					Generation:    s.generation,
+					Ticks:         s.ticks,
+					DT:            s.dt,
+					AutoSavePath:  s.autoSavePath,
+					AutoSaveEvery: s.autoSaveEvery,
+					World:         world_state,
+					Population:    population_state,
+					WorldRNG:      world_rng,
+					LastStats:     &s.lastStats,
+					History:       s.history,
+				})
+			} else {
+				return nil, fmt.Errorf("Simulation.Snapshot: world rng snapshot: %s", rng_err.Error())
+			}
 		} else {
 			return nil, fmt.Errorf("Simulation.Snapshot: population snapshot: %s", population_err.Error())
 		}
@@ -51,9 +60,10 @@ type Simulation struct {
 	observer     neat.Observer
 	brainFactory func(genome *neat.Genome) (agent.Brain, error)
 
-	ticks int
-	dt    float64
-	seed  int64
+	ticks    int
+	dt       float64
+	seed     int64
+	worldRNG *random.Rand
 
 	autoSavePath  string
 	autoSaveEvery int
@@ -89,6 +99,7 @@ func NewSimulation(world World, population *neat.Population, options Options) (*
 		ticks:         options.Ticks,
 		dt:            options.DT,
 		seed:          options.Seed,
+		worldRNG:      random.New(options.Seed),
 		autoSavePath:  options.AutoSavePath,
 		autoSaveEvery: options.AutoSaveEvery,
 	}
@@ -140,7 +151,16 @@ func (s *Simulation) Generation() int { return s.generation }
 func (s *Simulation) LastStats() neat.GenerationStats { return s.lastStats }
 
 // History returns statistics for every completed generation.
-func (s *Simulation) History() []neat.GenerationStats { return s.history }
+func (s *Simulation) History() []neat.GenerationStats {
+	return append([]neat.GenerationStats(nil), s.history...)
+}
+
+// SetBrainFactory replaces the brain factory used to build agents from
+// genomes. Call this after restoring a snapshot when the original simulation
+// used a non-default brain.
+func (s *Simulation) SetBrainFactory(factory func(genome *neat.Genome) (agent.Brain, error)) {
+	s.brainFactory = factory
+}
 
 // SetReward replaces the reward callback.
 func (s *Simulation) SetReward(reward RewardFunc) { s.reward = reward }
@@ -173,7 +193,7 @@ func (s *Simulation) RunEpisode(ctx context.Context) error {
 	agents, build_err := s.buildAgents()
 	if build_err == nil {
 
-		s.world.Reset(s.population.RNG().Int63())
+		s.world.Reset(s.worldRNG.Int63())
 
 		run_err := s.runner.Run(ctx, s.world, agents, RunConfig{
 			Ticks:  s.ticks,

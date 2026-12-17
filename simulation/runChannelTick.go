@@ -9,10 +9,15 @@ func runChannelTick(tick int, ctx context.Context, world World, agents []*agent.
 		return false, err
 	}
 
-	sensors := world.Sensors()
+	sensors, sensor_err := validateSensorFrames(world, agents)
+	if sensor_err != nil {
+		return false, sensor_err
+	}
 	for index := range agents {
-		if index < len(sensors) {
-			ports[index].Inputs <- sensors[index]
+		select {
+		case ports[index].Inputs <- sensors[index]:
+		case <-ctx.Done():
+			return false, ctx.Err()
 		}
 	}
 
@@ -20,7 +25,12 @@ func runChannelTick(tick int, ctx context.Context, world World, agents []*agent.
 	controls := make([][]float64, len(agents))
 	for index := range agents {
 
-		result := <-ports[index].Outputs
+		var result ActivationResult
+		select {
+		case result = <-ports[index].Outputs:
+		case <-ctx.Done():
+			return false, ctx.Err()
+		}
 		if result.Err != nil {
 			activate_err = result.Err
 		}
@@ -36,7 +46,7 @@ func runChannelTick(tick int, ctx context.Context, world World, agents []*agent.
 
 		feedback_err := applyFeedback(buildStepContext(tick, world, sensors, controls, agents), agents, config)
 		if feedback_err == nil {
-			return allDone(world.Done()), nil
+			return validateDone(world.Done(), len(agents))
 		} else {
 			return false, feedback_err
 		}
