@@ -9,7 +9,7 @@ import "testing"
 
 func TestPongLearnsToTrack(t *testing.T) {
 
-	sim, _, err := NewPongSimulation(16, 400, 7)
+	sim, _, err := NewPongSimulation(16, 400, 10)
 
 	if err == nil {
 

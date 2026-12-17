@@ -57,18 +57,13 @@ func retinaSolver(cppn *hyperneat.CPPN) (*hyperneat.Solver, error) {
 	es_options := hyperneat.DefaultESOptions()
 	es_options.InitialDepth = 2
 	es_options.MaximalDepth = 3
-	points, es_err := hyperneat.DiscoverHiddenPoints(cppn, es_options)
-
+	layout := hyperneat.NewGridSubstrateLayout(1, SubstrateInputs, 0, 2)
+	solver_options := hyperneat.DefaultOptions()
+	solver_options.LinkThreshold = 0.0
+	solver_options.OutputActivation = neat.ActivationSigmoid
+	_, solver, es_err := hyperneat.BuildESSolver(layout, cppn, es_options, solver_options)
 	if es_err == nil {
-
-		layout := hyperneat.NewMappedEvolvableSubstrateLayout(SubstrateInputs, 2)
-		layout.SetHiddenPoints(points)
-
-		solver_options := hyperneat.DefaultOptions()
-		solver_options.LinkThreshold = 0.0
-		solver_options.OutputActivation = neat.ActivationSigmoid
-		return hyperneat.NewSolver(layout, cppn, solver_options)
-
+		return solver, nil
 	} else {
 		return nil, es_err
 	}
