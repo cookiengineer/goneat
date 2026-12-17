@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoNEAT Point Classifier</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <h1>GoNEAT Point Classifier</h1>
+      <p>Click the field to add points, then evolve and backprop a NEAT network in WebAssembly.</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel field-panel">
+      <div class="panel-heading">
+        <h2>Dataset field</h2>
+        <span id="datasetLabel" class="muted">circle</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="field" width="512" height="512"></canvas>
+        <div id="loading" class="overlay">Initializing WebAssembly…</div>
+      </div>
+      <div class="toolbar field-toolbar">
+        <div class="class-picker" role="group" aria-label="Point class">
+          <button id="class0" class="class-button active" data-label="0"><span class="dot dot-0"></span>Class 0</button>
+          <button id="class1" class="class-button" data-label="1"><span class="dot dot-1"></span>Class 1</button>
+        </div>
+        <button id="clearButton" class="button ghost">Clear points</button>
+      </div>
+      <div class="toolbar">
+        <label class="select-label" for="datasetSelect">Preset</label>
+        <select id="datasetSelect">
+          <option value="custom">Custom</option>
+          <option value="circle">Two circles</option>
+          <option value="xor">XOR</option>
+          <option value="gaussians">Two Gaussians</option>
+          <option value="spiral">Spiral</option>
+        </select>
+      </div>
+      <p class="hint">Click or drag on the field to add points. Filled dots are training samples; rings are held-out test samples.</p>
+    </section>
+
+    <section class="panel graph-panel">
+      <div class="panel-heading">
+        <h2>Evolved network</h2>
+        <span id="graphSummary" class="muted">- nodes - connections</span>
+      </div>
+      <div class="graph-wrap">
+        <svg id="graph" viewBox="0 0 640 440" role="img" aria-label="Evolved neural network graph"></svg>
+      </div>
+      <div id="activationLegend" class="legend" aria-label="Activation color legend"></div>
+      <p class="hint">Edges show weight strength and sign. Dashed edges are disabled genes. Node colors represent activation functions.</p>
+    </section>
+  </main>
+
+  <section class="panel controls-panel">
+    <div class="stats-grid">
+      <div class="stat"><span>Generation</span><strong id="statGeneration">0</strong></div>
+      <div class="stat"><span>Species</span><strong id="statSpecies">0</strong></div>
+      <div class="stat"><span>Accuracy</span><strong id="statAccuracy">-</strong></div>
+      <div class="stat"><span>Test accuracy</span><strong id="statTestAccuracy">-</strong></div>
+      <div class="stat"><span>Loss</span><strong id="statLoss">-</strong></div>
+      <div class="stat"><span>Network</span><strong id="statNetwork">-</strong></div>
+    </div>
+
+    <div class="actions">
+      <button id="evolveButton" class="button primary">Evolve + backprop</button>
+      <button id="backpropButton" class="button secondary">Backprop more</button>
+      <button id="toggleButton" class="button secondary">Start auto-run</button>
+      <button id="resetButton" class="button ghost">Reset population</button>
+    </div>
+
+    <div class="sliders">
+      <label class="slider">
+        <span>Connection penalty <output id="penaltyValue"></output></span>
+        <input id="penalty" type="range" min="0" max="0.2" step="0.005">
+      </label>
+      <label class="slider">
+        <span>Learning rate <output id="learningRateValue"></output></span>
+        <input id="learningRate" type="range" min="0.001" max="0.1" step="0.001">
+      </label>
+      <label class="slider">
+        <span>Backprop per evolve <output id="backpropIterationsValue"></output></span>
+        <input id="backpropIterations" type="range" min="0" max="20" step="1">
+      </label>
+      <label class="slider">
+        <span>Backprop more steps <output id="backpropMoreValue"></output></span>
+        <input id="backpropMore" type="range" min="1" max="100" step="1" value="20">
+      </label>
+      <label class="slider">
+        <span>Add node rate <output id="addNodeRateValue"></output></span>
+        <input id="addNodeRate" type="range" min="0" max="0.5" step="0.01">
+      </label>
+      <label class="slider">
+        <span>Add link rate <output id="addLinkRateValue"></output></span>
+        <input id="addLinkRate" type="range" min="0" max="0.8" step="0.01">
+      </label>
+    </div>
+    <div id="status" class="status" role="status"></div>
+  </section>
+
+  <script src="wasm_exec.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

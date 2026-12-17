@@ -11,6 +11,8 @@ Due to HyperNEAT and NEAT only requiring one generic input matrix and a bias nod
 this can be freely combined with other sensors that normalized their output into
 vector space (from `-1.0` to `+1.0`).
 
+![Screenshot](examples/point_classifier/screenshot.png)
+
 ## Prerequisites
 
 Reading Material, heavily recommended:
@@ -70,7 +72,15 @@ go run ./examples/parabola;             # learn a curved decision boundary
 go run ./examples/pong;                 # evolve a paddle controller
 go run ./examples/hyperneat;            # ES-HyperNEAT shape detection
 go run ./examples/hyperneat_gradient;   # gradient training of substrate + CPPN
+go run ./examples/point_classifier;     # point classifier (host CLI fallback)
 ```
+
+## Usage: Interactive Example
+
+The interactive WebAssembly point-classifier example lives in the `examples/point_classifier/`
+folder. See its [README](examples/point_classifier/README.md) for `make build` / `make serve` instructions.
+
+## Usage: Library
 
 Minimal training loop:
 
