@@ -36,15 +36,19 @@ can express as sensors and controls.
 
 ## Features
 
-- `engine/neat` implements genomes, innovation tracking, phenotype
-  networks, mutation, crossover, speciation, population/epochs, and phased
-  searching.
+- `engine/neat` implements genomes, historical innovation tracking (including
+  homologous node splits), phenotype networks, paper-faithful crossover,
+  speciation/fitness sharing/stagnation, population/epochs, and phased
+  searching. It is feed-forward-only by design; optional heterogeneous node
+  activations and phased search are extensions.
 - `engine/backprop` is the differentiable graph over an evolved genome, with
   MSE / cross-entropy losses and SGD+momentum / RMSProp optimizers. NEAT grows
   the topology in epoches whereas gradient descent refines the weights.
-- `engine/hyperneat` is the CPPN-based indirect encoding, grid and evolvable
-  substrate layouts, threshold/LEO link expression, ES-HyperNEAT hidden-node
-  discovery, and CPPN gradient training.
+- `engine/hyperneat` is the CPPN-based indirect encoding, grid/layered/evolvable
+  substrate layouts, 2D (4-input) and 3D (6-input) CPPNs, threshold/LEO link
+  expression, ES-HyperNEAT discovery (per-input/output quadtree placement,
+  hidden-to-hidden iteration, sparse connectivity and cleanup), and CPPN
+  gradient training. Substrates are feed-forward.
 - `agent` is a brain-agnostic `Agent` whose `Reward` / `Punish` callbacks can
   trigger immediate gradient learning.
 - `simulation` contains `World` interface, user-defined reward / punish callbacks,
@@ -52,7 +56,8 @@ can express as sensors and controls.
 - `adapter` contains adapters for Go's native data types. Currently this is
   `bool`, `int`, `uint`, `float32`, `float64`, `byte`, `rune`, `complex`, `time.Duration`,
   slices, maps, strings, enums, and 2D/3D positions.
-- `engine/vector` contains the scalar and SIMD math kernels.
+- `engine/vector` contains standalone scalar and SIMD math kernels (the NEAT
+  network hot path currently uses scalar loops and map-backed storage).
 - `engine/random` contains a serializable PCG32 generator for reproducible runs.
 
 ## Usage
@@ -107,9 +112,10 @@ make bench-phases; # search strategy comparison (slow)
 ```
 
 The suite is the proof that training works and that runs are reproducible.
-It contains numerical gradient checks, deterministic XOR convergence across
-seeds, a seed-pinned regression bound, `InlineRunner` / `ChannelRunner`
-equivalence test, and a snapshot / resume bit-identity test.
+It contains numerical gradient checks, multi-seed XOR convergence, regression
+guards, paper-conformance invariant tests for NEAT, HyperNEAT, and
+ES-HyperNEAT, `InlineRunner` / `ChannelRunner` equivalence, and snapshot /
+resume bit-identity tests including phases, trainers, and custom brains.
 
 ## Documentation
 
