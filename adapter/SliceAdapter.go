@@ -18,6 +18,9 @@ type SliceAdapter struct {
 // single scale applied to every element. A scale of 0 defaults to 1.
 func NewSlice(name string, dimensions int, scale float64) *SliceAdapter {
 
+	if dimensions < 0 {
+		dimensions = 0
+	}
 	scales := make([]float64, dimensions)
 	for i := range scales {
 		if scale == 0 {

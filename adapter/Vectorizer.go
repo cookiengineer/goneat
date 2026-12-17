@@ -97,6 +97,25 @@ func (v *Vectorizer) OutputDimensions() int {
 // avoids allocations in the hot path.
 func (v *Vectorizer) Sense(frame []float64) []float64 {
 
+	encoded, err := v.SenseChecked(frame)
+	if err == nil {
+		return encoded
+	}
+	required := v.manifest.InputDimensions
+	if cap(frame) >= required {
+		frame = frame[:required]
+	} else {
+		frame = make([]float64, required)
+	}
+	clear(frame)
+	return frame
+
+}
+
+// SenseChecked concatenates all sensor readings and reports length mismatches
+// returned by adapters.
+func (v *Vectorizer) SenseChecked(frame []float64) ([]float64, error) {
+
 	required := v.manifest.InputDimensions
 
 	if cap(frame) >= required {
@@ -104,16 +123,20 @@ func (v *Vectorizer) Sense(frame []float64) []float64 {
 	} else {
 		frame = make([]float64, required)
 	}
+	clear(frame)
 
 	offset := 0
 	for _, sensor := range v.sensors {
 
 		values := sensor.Sense()
-		copy(frame[offset:], values)
+		if len(values) != sensor.Dimensions() {
+			return nil, fmt.Errorf("Vectorizer.Sense: sensor %q returned %d values, want %d", sensor.Name(), len(values), sensor.Dimensions())
+		}
+		copy(frame[offset:offset+sensor.Dimensions()], values)
 		offset += sensor.Dimensions()
 
 	}
-	return frame
+	return frame, nil
 
 }
 
