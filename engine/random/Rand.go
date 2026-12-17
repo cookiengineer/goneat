@@ -17,7 +17,7 @@ type Rand struct {
 // New creates a generator seeded with the given value.
 func New(seed int64) *Rand {
 
-	generator := &Rand{increment: defaultIncrement}
+	generator := &Rand{}
 	generator.Seed(seed)
 
 	return generator
@@ -28,7 +28,7 @@ func New(seed int64) *Rand {
 func (r *Rand) Seed(seed int64) {
 
 	r.state = 0
-	r.increment = (r.increment << 1) | 1
+	r.increment = seedIncrement
 	r.next32()
 	r.state += uint64(seed)
 	r.next32()
@@ -148,7 +148,7 @@ func (r *Rand) UnmarshalJSON(data []byte) error {
 // population with a distinct seed).
 func (r *Rand) ResetStream(seed int64) {
 
-	r.increment = defaultIncrement
+	r.increment = seedIncrement
 	r.Seed(seed)
 
 }
