@@ -2,5 +2,5 @@ package neat
 
 const (
 	populationFormat  = "goneat.neat.population"
-	populationVersion = 1
+	populationVersion = 2
 )

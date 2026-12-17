@@ -1,6 +1,7 @@
 package neat
 
 import "fmt"
+import "math"
 
 // Options configures genome construction, mutation, speciation and
 // reproduction. The zero value is not usable; call DefaultOptions.
@@ -88,10 +89,77 @@ func (o Options) Validate() error {
 	if len(o.ActivationOptions) == 0 {
 		return fmt.Errorf("Options.Validate: at least one activation option is required")
 	}
+	for _, activation := range o.ActivationOptions {
+		if activation > ActivationAdd {
+			return fmt.Errorf("Options.Validate: unknown activation %d", activation)
+		}
+	}
+	if o.OutputActivation > ActivationAdd {
+		return fmt.Errorf("Options.Validate: unknown output activation %d", o.OutputActivation)
+	}
+	for name, value := range map[string]float64{
+		"InitialConnectionRate":            o.InitialConnectionRate,
+		"WeightPerturbRate":                o.WeightPerturbRate,
+		"WeightResetRate":                  o.WeightResetRate,
+		"AddLinkRate":                      o.AddLinkRate,
+		"AddNodeRate":                      o.AddNodeRate,
+		"ToggleEnableRate":                 o.ToggleEnableRate,
+		"PruneLinkRate":                    o.PruneLinkRate,
+		"PruneNodeRate":                    o.PruneNodeRate,
+		"SurvivalRate":                     o.SurvivalRate,
+		"CompatibilityThreshold":           o.CompatibilityThreshold,
+		"CompatibilityModifier":            o.CompatibilityModifier,
+		"CompatibilityExcessCoefficient":   o.CompatibilityExcessCoefficient,
+		"CompatibilityDisjointCoefficient": o.CompatibilityDisjointCoefficient,
+		"CompatibilityWeightCoefficient":   o.CompatibilityWeightCoefficient,
+	} {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return fmt.Errorf("Options.Validate: %s must be finite", name)
+		}
+	}
+	if o.InitialConnectionRate < 0 || o.InitialConnectionRate > 1 ||
+		o.WeightPerturbRate < 0 || o.WeightPerturbRate > 1 ||
+		o.WeightResetRate < 0 || o.WeightResetRate > 1 ||
+		o.AddLinkRate < 0 || o.AddLinkRate > 1 ||
+		o.AddNodeRate < 0 || o.AddNodeRate > 1 ||
+		o.ToggleEnableRate < 0 || o.ToggleEnableRate > 1 ||
+		o.PruneLinkRate < 0 || o.PruneLinkRate > 1 ||
+		o.PruneNodeRate < 0 || o.PruneNodeRate > 1 {
+		return fmt.Errorf("Options.Validate: mutation probabilities must be within [0, 1]")
+	}
+	if o.InitialWeightStdDev < 0 || o.WeightPerturbPower < 0 {
+		return fmt.Errorf("Options.Validate: weight spreads must be non-negative")
+	}
+	if o.SurvivalRate <= 0 || o.SurvivalRate > 1 {
+		return fmt.Errorf("Options.Validate: survival rate must be within (0, 1]")
+	}
+	if o.Elitism < 0 {
+		return fmt.Errorf("Options.Validate: elitism must be non-negative")
+	}
+	if o.StagnationLimit < 0 {
+		return fmt.Errorf("Options.Validate: stagnation limit must be non-negative")
+	}
+	if o.CompatibilityThreshold < 0 || o.CompatibilityModifier < 0 {
+		return fmt.Errorf("Options.Validate: compatibility threshold and modifier must be non-negative")
+	}
 	if o.CompatibilityExcessCoefficient < 0 ||
 		o.CompatibilityDisjointCoefficient < 0 ||
 		o.CompatibilityWeightCoefficient < 0 {
 		return fmt.Errorf("Options.Validate: compatibility coefficients must be non-negative")
+	}
+	if o.TargetSpeciesCount < 0 {
+		return fmt.Errorf("Options.Validate: target species count must be non-negative")
+	}
+	if o.Phases.Mode > PhaseHybrid {
+		return fmt.Errorf("Options.Validate: unknown phase mode %d", o.Phases.Mode)
+	}
+	if o.Phases.Duration < 0 || o.Phases.StallLimit < 0 || o.Phases.TrainIterations < 0 {
+		return fmt.Errorf("Options.Validate: phase counters must be non-negative")
+	}
+	for _, phase := range o.Phases.Schedule {
+		if phase > PhaseHybrid {
+			return fmt.Errorf("Options.Validate: unknown phase %d in schedule", phase)
+		}
 	}
 	return nil
 

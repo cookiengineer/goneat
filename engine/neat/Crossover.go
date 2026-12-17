@@ -4,12 +4,15 @@ import "github.com/cookiengineer/goneat/engine/random"
 import "sort"
 
 // Crossover produces a child from two parents using innovation alignment.
-// Matching genes are inherited from either parent at random; disjoint and
-// excess genes are inherited only from the fitter parent. A gene stays
-// disabled only when it is disabled in both parents.
+// Matching genes are inherited from either parent at random. Disjoint and
+// excess genes are inherited from the fitter parent; on an equal-fitness tie a
+// non-matching gene is inherited with probability 0.5. A matching gene that is
+// disabled in either parent is disabled in the child with probability 0.75,
+// matching the NEAT paper's 25% re-enable probability.
 func Crossover(parent_a, parent_b *Genome, rng *random.Rand) *Genome {
 
 	fitter, other := parent_a, parent_b
+	tied := parent_a.Fitness == parent_b.Fitness
 	if parent_b.Fitness > parent_a.Fitness {
 		fitter, other = parent_b, parent_a
 	}
@@ -45,17 +48,32 @@ func Crossover(parent_a, parent_b *Genome, rng *random.Rand) *Genome {
 	for _, innovation := range innovations {
 
 		gene, is_in_fitter := fitter_genes[innovation]
-		if is_in_fitter == true {
+		partner, is_in_other := other_genes[innovation]
+		if is_in_fitter == true && is_in_other == true {
 
-			if partner, is_in_other := other_genes[innovation]; is_in_other == true {
-
-				if rng.Float64() < 0.5 {
-					gene.Weight = partner.Weight
-				}
-				gene.Enabled = gene.Enabled || partner.Enabled
-
+			if rng.Float64() < 0.5 {
+				gene.Weight = partner.Weight
+			}
+			if gene.Enabled != true || partner.Enabled != true {
+				gene.Enabled = rng.Float64() < 0.25
+			} else {
+				gene.Enabled = true
 			}
 			child.Connections = append(child.Connections, gene)
+
+		} else if is_in_fitter == true {
+
+			if tied != true || rng.Float64() < 0.5 {
+				child.Connections = append(child.Connections, gene)
+			}
+
+		} else if is_in_other == true {
+
+			if tied == true {
+				if rng.Float64() < 0.5 {
+					child.Connections = append(child.Connections, partner)
+				}
+			}
 
 		}
 

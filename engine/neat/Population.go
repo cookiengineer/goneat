@@ -26,6 +26,7 @@ func (p *Population) MarshalJSON() ([]byte, error) {
 			RNG:           rng,
 			Genomes:       p.genomes,
 			BestEver:      p.bestEver,
+			Phase:         p.phases.MarshalState(),
 		}
 		for _, species := range p.species {
 
@@ -124,6 +125,9 @@ func (p *Population) UnmarshalJSON(data []byte) error {
 	p.nextSpeciesID = state.NextSpeciesID
 	p.evaluations = state.Evaluations
 	p.phases = newPhaseController(state.Options.Phases)
+	if state.Phase != nil {
+		p.phases.UnmarshalState(*state.Phase)
+	}
 	p.tracker = NewInnovationTracker(state.Options.InputCount, state.Options.OutputCount)
 	p.tracker.UnmarshalState(state.Tracker)
 
@@ -182,6 +186,13 @@ func (p *Population) takeGenomeID() int {
 
 // Options returns the population options.
 func (p *Population) Options() Options { return p.options }
+
+// SetPhaseTrainer re-injects the callable trainer used by trainable phases.
+// Trainers are not serializable, so callers must use this after restoring a
+// population snapshot that was created during a trainable phase.
+func (p *Population) SetPhaseTrainer(trainer PhaseTrainer) {
+	p.options.Phases.Trainer = trainer
+}
 
 // Generation returns the current generation index (starting at 1 after the
 // first Epoch).
@@ -374,7 +385,10 @@ func (p *Population) updateSpeciesStatistics() {
 		} else {
 			species.Staleness++
 		}
-		species.Stagnant = p.options.StagnationLimit > 0 && species.Staleness > p.options.StagnationLimit
+		species.Stagnant = p.options.StagnationLimit > 0 && species.Staleness >= p.options.StagnationLimit
+		// Keep the representative current so the next generation's
+		// compatibility test compares against an actual member of this species.
+		species.Representative = species.Members[0]
 
 	}
 }
@@ -418,7 +432,9 @@ func (p *Population) reproduce() error {
 		for _, member := range species.Members {
 			total += (member.Fitness + offset) / size
 		}
-		species.AdjustedFitness = total / size
+		// Species fitness is the sum of member shared fitness (NEAT paper).
+		// AverageFitness is kept separately for reporting only.
+		species.AdjustedFitness = total
 
 	}
 
@@ -444,6 +460,7 @@ func (p *Population) reproduce() error {
 
 		} else {
 			species.Members = nil
+			species.Representative = nil
 		}
 
 	}
@@ -507,6 +524,14 @@ func (p *Population) allocateOffspring() {
 	for _, species := range p.species {
 		if species.Stagnant != true && species.AdjustedFitness > 0 {
 			eligible = append(eligible, species)
+		}
+	}
+	if len(eligible) == 0 {
+		// Zero-fitness populations still need a valid reproduction path.
+		for _, species := range p.species {
+			if species.Stagnant != true && len(species.Members) > 0 {
+				eligible = append(eligible, species)
+			}
 		}
 	}
 
@@ -630,11 +655,14 @@ func (p *Population) breedSpecies(species *Species) []*Genome {
 		parents := species.Members[:parents_count]
 
 		children := make([]*Genome, 0, count)
-		if p.options.Elitism > 0 {
+		elite_count := min(p.options.Elitism, count)
+		elite_count = min(elite_count, len(species.Members))
+		for elite_index := 0; elite_index < elite_count; elite_index++ {
 
-			elite := species.Champion().Clone()
+			elite := species.Members[elite_index].Clone()
 			elite.ID = p.takeGenomeID()
 			elite.Generation = p.generation + 1
+			elite.SpeciesID = species.ID
 			children = append(children, elite)
 
 		}
@@ -654,6 +682,7 @@ func (p *Population) breedSpecies(species *Species) []*Genome {
 			child.ID = p.takeGenomeID()
 			child.Generation = p.generation + 1
 			child.Fitness = 0
+			child.SpeciesID = species.ID
 			MutateWithPhase(child, p.tracker, p.options, p.rng, p.phases.current())
 			children = append(children, child)
 

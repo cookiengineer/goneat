@@ -18,11 +18,11 @@ type Species struct {
 	Stagnant        bool
 }
 
-// reset clears per-generation membership while keeping the representative.
+// reset clears per-generation membership and derived statistics while keeping
+// the historical best fitness, staleness, and representative.
 func (s *Species) reset() {
 
 	s.Members = s.Members[:0]
-	s.BestFitness = 0
 	s.AverageFitness = 0
 	s.AdjustedFitness = 0
 	s.OffspringCount = 0

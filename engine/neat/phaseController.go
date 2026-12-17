@@ -12,6 +12,31 @@ type phaseController struct {
 	stalls      int
 }
 
+// MarshalState captures the dynamic progress through the schedule.
+func (c *phaseController) MarshalState() *phaseState {
+	return &phaseState{
+		Index:       c.index,
+		Elapsed:     c.elapsed,
+		BestFitness: c.bestFitness,
+		HaveBest:    c.haveBest,
+		Stalls:      c.stalls,
+	}
+}
+
+// UnmarshalState restores dynamic schedule progress captured in a snapshot.
+func (c *phaseController) UnmarshalState(state phaseState) {
+	if len(c.schedule) > 0 {
+		c.index = state.Index % len(c.schedule)
+		if c.index < 0 {
+			c.index += len(c.schedule)
+		}
+	}
+	c.elapsed = state.Elapsed
+	c.bestFitness = state.BestFitness
+	c.haveBest = state.HaveBest
+	c.stalls = state.Stalls
+}
+
 // current returns the active phase.
 func (c *phaseController) current() Phase {
 

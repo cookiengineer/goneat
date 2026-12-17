@@ -11,6 +11,7 @@ type InnovationTracker struct {
 	nextInnovation int
 	nextNodeID     int
 	connections    map[connectionKey]int
+	splits         map[int]splitState
 }
 
 // NewInnovationTracker creates a tracker whose first node ID leaves room for
@@ -20,6 +21,7 @@ func NewInnovationTracker(input_count, output_count int) *InnovationTracker {
 		nextInnovation: 1,
 		nextNodeID:     input_count + 1 + output_count,
 		connections:    make(map[connectionKey]int),
+		splits:         make(map[int]splitState),
 	}
 }
 
@@ -37,6 +39,37 @@ func (t *InnovationTracker) ConnectionInnovation(in, out int) int {
 		t.connections[key] = innovation
 		return innovation
 
+	}
+
+}
+
+// SplitConnection returns the stable hidden node ID associated with splitting
+// a connection. The same parent innovation always produces the same structural
+// node identity, so independently evolved splits remain homologous during
+// crossover. The node's activation remains a per-mutation property.
+func (t *InnovationTracker) SplitConnection(parent_innovation int) (int, bool) {
+
+	if split, ok := t.splits[parent_innovation]; ok == true {
+		return split.NodeID, true
+	}
+
+	node_id := t.NextNodeID()
+	t.splits[parent_innovation] = splitState{
+		ParentInnovation: parent_innovation,
+		NodeID:           node_id,
+	}
+	return node_id, false
+
+}
+
+// SplitNode returns the existing structural split for a parent innovation.
+func (t *InnovationTracker) SplitNode(parent_innovation int) (int, bool) {
+
+	split, ok := t.splits[parent_innovation]
+	if ok == true {
+		return split.NodeID, true
+	} else {
+		return 0, false
 	}
 
 }
@@ -61,6 +94,7 @@ func (t *InnovationTracker) reset(next_innovation, next_node_id int) {
 	t.nextInnovation = next_innovation
 	t.nextNodeID = next_node_id
 	t.connections = make(map[connectionKey]int)
+	t.splits = make(map[int]splitState)
 
 }
 
@@ -88,7 +122,14 @@ func (t *InnovationTracker) MarshalState() innovationState {
 		NextInnovation: t.nextInnovation,
 		NextNodeID:     t.nextNodeID,
 		Connections:    make([]connectionState, 0, len(t.connections)),
+		Splits:         make([]splitState, 0, len(t.splits)),
 	}
+	for _, split := range t.splits {
+		state.Splits = append(state.Splits, split)
+	}
+	sort.Slice(state.Splits, func(i, j int) bool {
+		return state.Splits[i].ParentInnovation < state.Splits[j].ParentInnovation
+	})
 	for key, innovation := range t.connections {
 		state.Connections = append(state.Connections, connectionState{
 			In:         key.In,
@@ -119,6 +160,12 @@ func (t *InnovationTracker) UnmarshalState(state innovationState) {
 	t.reset(state.NextInnovation, state.NextNodeID)
 	for _, connection := range state.Connections {
 		t.observe(connection.In, connection.Out, connection.Innovation)
+	}
+	for _, split := range state.Splits {
+		t.splits[split.ParentInnovation] = split
+		if split.NodeID >= t.nextNodeID {
+			t.nextNodeID = split.NodeID + 1
+		}
 	}
 
 }

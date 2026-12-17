@@ -15,4 +15,5 @@ type populationState struct {
 	Genomes       []*Genome       `json:"genomes"`
 	Species       []speciesState  `json:"species"`
 	BestEver      *Genome         `json:"best_ever"`
+	Phase         *phaseState     `json:"phase,omitempty"`
 }
