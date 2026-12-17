@@ -18,4 +18,7 @@ type ESEvolvableOptions struct {
 	// [-1, 1]).
 	Width  float64
 	Height float64
+	// IterationLevel is the number of hidden-to-hidden expansion passes used
+	// when discovering connectivity in ES-HyperNEAT.
+	IterationLevel int
 }

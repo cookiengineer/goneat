@@ -93,6 +93,10 @@ func (t *CPPNTrainer) step(inputs, targets []float64) (float64, error) {
 	solver, err := NewSolver(t.layout, t.cppn, t.options)
 	if err == nil {
 		return t.trainFromSolver(solver, inputs, targets)
+	} else if errors.Is(err, ErrNoExpressedLinks) {
+		// A hard threshold can temporarily express no links. Treat this as a
+		// no-op step rather than corrupting optimizer state or aborting training.
+		return 0, nil
 	} else {
 		return 0, err
 	}
@@ -169,19 +173,18 @@ func (t *CPPNTrainer) accumulateLinkGradient(solver *Solver, innovation int, wei
 	source, target, ok := solver.LinkPoints(innovation)
 	if ok == true {
 
-		outputs, err := t.cppnGraph.Forward([]float64{source.X, source.Y, source.Z, target.X, target.Y, target.Z})
+		outputs, err := t.cppnGraph.Forward(t.cppn.coordinateValues(source, target))
 		if err == nil {
 
-			expression_gradient := expressWeightGradient(outputs, t.options)
-			if expression_gradient != 0 {
-
-				for i := range t.gradient {
+			expression_gradients := expressWeightGradients(outputs, t.options)
+			for i := range t.gradient {
+				if i < len(expression_gradients) {
+					t.gradient[i] = weight_gradient * expression_gradients[i]
+				} else {
 					t.gradient[i] = 0
 				}
-				t.gradient[0] = weight_gradient * expression_gradient
-				t.cppnGraph.AccumulateOutputGradient(t.gradient)
-
 			}
+			t.cppnGraph.AccumulateOutputGradient(t.gradient)
 			return nil
 
 		} else {

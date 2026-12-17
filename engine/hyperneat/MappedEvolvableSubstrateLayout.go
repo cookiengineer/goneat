@@ -6,9 +6,11 @@ import "errors"
 // discovered by ES-HyperNEAT rather than fixed by hand. Inputs and outputs are
 // placed on opposite edges; hidden points are added from quadtree discovery.
 type MappedEvolvableSubstrateLayout struct {
-	inputCount   int
-	outputCount  int
-	hiddenPoints []Point
+	inputCount           int
+	outputCount          int
+	hiddenPoints         []Point
+	connections          []SubstrateEdge
+	hasCustomConnections bool
 }
 
 // NewMappedEvolvableSubstrateLayout creates a layout with no hidden points yet.
@@ -29,6 +31,22 @@ func (l *MappedEvolvableSubstrateLayout) SetHiddenPoints(points []Point) {
 // HiddenPoints returns the discovered hidden neurons.
 func (l *MappedEvolvableSubstrateLayout) HiddenPoints() []Point {
 	return append([]Point(nil), l.hiddenPoints...)
+}
+
+// SetConnections installs an explicit sparse ES-HyperNEAT connectivity pattern.
+func (l *MappedEvolvableSubstrateLayout) SetConnections(edges []SubstrateEdge) {
+	l.connections = append([]SubstrateEdge(nil), edges...)
+	l.hasCustomConnections = true
+}
+
+// HasCustomConnectivity reports whether explicit connectivity was installed.
+func (l *MappedEvolvableSubstrateLayout) HasCustomConnectivity() bool {
+	return l.hasCustomConnections
+}
+
+// Connections implements SubstrateConnectivity.
+func (l *MappedEvolvableSubstrateLayout) Connections() ([]SubstrateEdge, error) {
+	return append([]SubstrateEdge(nil), l.connections...), nil
 }
 
 // NodePosition implements SubstrateLayout.
