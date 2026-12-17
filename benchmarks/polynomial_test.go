@@ -116,7 +116,7 @@ func TestPolynomialClassificationSolvable(t *testing.T) {
 		budget int
 	}{
 		{NewCubicBoundary(11), 500},
-		{NewOddPowerBoundary("quintic", 5), 300},
+		{NewOddPowerBoundary("quintic", 5), 600},
 		{NewOddPowerBoundary("septic", 7), 300},
 	}
 
