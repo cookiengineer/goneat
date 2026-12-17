@@ -142,10 +142,11 @@ differentiable.
 controller. `Epoch` does:
 
 1. evaluate every genome (`Evaluator` interface),
-2. cluster into `Species` by compatibility distance,
-3. update species statistics and stagnation,
+2. cluster into `Species` by compatibility distance and refresh representatives,
+3. update species statistics and stagnation against historical bests,
 4. adjust the compatibility threshold toward the target species count,
-5. reproduce (fitness sharing, elitism, crossover, mutation),
+5. reproduce using species-summed shared fitness, paper-compatible crossover,
+   elitism and mutation,
 6. advance the search phase if needed.
 
 `GenerationStats` and an optional `Observer` expose per-generation progress.
@@ -163,16 +164,21 @@ controller. `Epoch` does:
 
 `PhaseOptions` either fixes a `Mode` or cycles a `Schedule` (default
 `{Default, Prune}`), advancing after `Duration` generations or early when the
-best fitness has stalled for `StallLimit` generations. Gradient training is
+best fitness has stalled for `StallLimit` generations. When `Enabled` is false,
+`Mode` is used even if `Schedule` is non-empty. Phase progress survives
+snapshot/resume. Gradient training is
 provided through the injected `PhaseTrainer`, which keeps `engine/neat`
 independent of `engine/backprop`.
 
 ### Serialization
 
 `Population` implements `json.Marshaler`/`json.Unmarshaler`. A snapshot includes
-the options, generation counters, the innovation tracker, the genome list,
-species membership, the best-ever genome, **and the RNG state**. Combined with
-`engine/random`, a restored population continues a run bit-for-bit.
+the options, generation counters, the innovation tracker (including structural
+split homology), the genome list, species membership, the best-ever genome,
+the RNG state, and dynamic phase-controller progress. Trainers are code and are
+re-injected with `Population.SetPhaseTrainer` after restore. Combined with
+`engine/random`, a restored population continues a run bit-for-bit. The
+population snapshot format is versioned (currently version 2).
 
 ---
 
@@ -207,14 +213,25 @@ func (c *CPPN) Query(source, target Point) ([]float64, error) // 6 coords -> out
 
 A `SubstrateLayout` places neurons in the unit hypercube. `GridSubstrateLayout`
 puts inputs on `y=-1`, outputs on `y=+1` and the bias at the origin;
-`MappedEvolvableSubstrateLayout` holds hidden points discovered by ES-HyperNEAT.
+`MappedEvolvableSubstrateLayout` holds hidden points and optional sparse
+connectivity discovered by ES-HyperNEAT. `LayeredSubstrateLayout` supports
+multiple hidden layers and hidden-to-hidden links. Layouts may implement
+`SubstrateConnectivity` to define explicit edges; otherwise the solver uses a
+fully connected feed-forward pattern that includes direct input/bias-to-output
+links even when hidden nodes exist.
 
-`NewSolver(layout, cppn, options)` builds a substrate genome: for every pair of
-connected neuron groups it queries the CPPN and turns the output into a weight.
-A link is expressed when `|output| >= LinkThreshold` (normalized into
-`WeightRange`), or when a second CPPN output (`UseLEO`) is positive.
-`DiscoverHiddenPoints` runs a variance-driven quadtree and returns stable-region
-centres as hidden neurons.
+`NewSolver(layout, cppn, options)` builds a substrate genome: for every allowed
+edge it queries the CPPN and turns the output into a weight. CPPNs may have 4
+(2D) or 6 (3D) coordinate inputs. A link is expressed when
+`|output| >= LinkThreshold` (normalized into `WeightRange`), or when a second
+CPPN output (`UseLEO`) is positive. With LEO, the gate is a hard step and has
+zero gradient in `CPPNTrainer`; weight gradients flow through output 0.
+
+`DiscoverESSubstrate` implements the two discovery phases: source-specific
+quadtree placement from inputs/outputs and hidden-to-hidden expansion over the
+configured iteration levels, followed by feed-forward cleanup and sparse
+connectivity. `BuildESSolver` wires this into a solver. `DiscoverHiddenPoints`
+remains as a single-source helper.
 
 There are two gradient paths over HyperNEAT:
 
@@ -288,11 +305,15 @@ target. `RunGeneration` plays an episode and then evolves the population.
 ### Snapshots
 
 `Simulation.Snapshot` writes a versioned JSON document containing the world
-state, the full population (including RNG), and the run configuration.
+state, the full population (including RNG and phase state), the simulation's
+own world-reset RNG seeded from `Options.Seed`, run configuration, last
+statistics, and history. `Options.Seed` seeds the world reset stream
+independently of the population RNG.
 `SaveTo`/`LoadSimulation` persist and restore it. `Options.AutoSavePath` and
 `AutoSaveEvery` write a checkpoint every *N* generations automatically.
-Reward/Punish callbacks are code and are re-registered by the caller after a
-restore.
+Reward/Punish callbacks, observers, phase trainers, and custom brain factories
+are code and are re-registered by the caller after a restore (for example with
+`Simulation.SetBrainFactory`).
 
 ---
 

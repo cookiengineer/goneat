@@ -34,10 +34,10 @@ linter.
 | `agent` | frame activation, reward-triggered learning, clone independence, encode/decode |
 | `engine/vector` | scalar/SIMD results match a naive reference for many lengths |
 | `engine/random` | deterministic sequences, distribution sanity, JSON resume |
-| `engine/neat` | genes, networks, mutation, crossover, distance, speciation, phases, snapshots |
+| `engine/neat` | paper-conformance invariants, genes, networks, crossover, distance, sharing/stagnation, homology, phases, snapshots |
 | `engine/backprop` | numerical gradient check, learns XOR, optimizer state |
-| `engine/hyperneat` | CPPN symmetry, substrate construction, CPPN gradient check |
-| `simulation` | runner equivalence, callbacks, auto-save and resume |
+| `engine/hyperneat` | CPPN symmetry, 2D/3D CPPNs, layered/direct links, LEO gradient check, ES depth/bounds/source discovery/connectivity |
+| `simulation` | runner equivalence, callback/seed/cancel validation, custom-brain resume, auto-save and history |
 | `benchmarks` | standard tasks and phase comparison |
 | `examples/*` | end-to-end demos |
 
@@ -81,6 +81,15 @@ validates the chain rule through the substrate and link-expression function.
 
 - `TestCrossoverAndMutationStayAcyclic` fuzzes 1000 crossover+mutate rounds and
   asserts every child is evaluable, covering the cycle-breaking safety net.
+- `BreakCycles` regression tests assert unrelated connections survive and only
+  cycle edges are removed.
+- `TestAddNodeStructuralHomologyAcrossGenomes` verifies stable split-node
+  innovations and crossover alignment.
+- `TestSpeciesFitnessSharingUsesSpeciesTotal`, stagnation tests, crossover
+  75/25 and equal-fitness tests, and elitism tests verify NEAT paper rules.
+- HyperNEAT tests cover direct input-to-output links, layered hidden-to-hidden
+  links, 2D CPPNs, LEO numerical gradients, empty-link no-op steps, and
+  ES-HyperNEAT depth/bounds/source-specific/sparse deterministic discovery.
 - `engine/hyperneat` verifies that an even CPPN produces identical weights for a
   mirrored substrate, and that ES-HyperNEAT discovers hidden points inside the
   hypercube.
@@ -94,7 +103,12 @@ validates the chain rule through the substrate and link-expression function.
 - `simulation.TestRunnersProduceIdenticalResults` asserts `InlineRunner` and
   `ChannelRunner` produce byte-identical genomes and world state.
 - `simulation.TestSnapshotResumeMatchesUninterrupted` asserts a run paused,
-  snapshotted and resumed matches an uninterrupted run.
+  snapshotted and resumed matches an uninterrupted run, including custom brain
+  factories, world RNG seed, history/statistics, and cancellation behavior.
+- `engine/neat.TestPopulationPhaseSnapshotResumeWithTrainer` verifies phase
+  progress and trainer behavior survive population snapshots.
+- `engine/neat.TestPopulationSolvesXORAcrossSeeds` checks multi-seed
+  convergence instead of only one pinned seed.
 - `simulation.TestAutoSaveAndLoad` asserts periodic checkpoints are written and
   can be loaded and continued.
 - `engine/neat.TestPopulationSnapshotResumeIsDeterministic` does the same at the

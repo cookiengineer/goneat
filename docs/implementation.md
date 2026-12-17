@@ -118,9 +118,10 @@ if err := vectorizer.ApplyControls(outputs); err != nil {
 x, y := paddle.XY()                       // applied back in world units
 ```
 
-`Vectorizer.Manifest()` describes each slot (name, offset, dimensions). Optional
-`adapter.Placed` adapters also expose a coordinate in the unit hypercube for
-HyperNEAT.
+`Vectorizer.Manifest()` describes each slot (name, offset, dimensions) and is
+validated for contiguous offsets and positive dimensions. Sensors clamp their
+encoded output to `[-1, 1]`. Optional `adapter.Placed` adapters also expose a
+coordinate in the unit hypercube for HyperNEAT.
 
 Available adapters:
 
@@ -252,7 +253,9 @@ express sparse events (scores, collisions) without special cases.
 Use `simulation.InlineRunner{}` for a deterministic single-threaded reference,
 and `simulation.ChannelRunner{}` for parallel evaluation. Both produce identical
 results for the same seed. Set `Options.BrainFactory` if you want a brain other
-than the default `NEATBrain`.
+than the default `NEATBrain`. `Options.Seed` seeds the simulation's independent
+world-reset RNG (serialized in snapshots). Sensor frame counts and dimensions
+are validated before every tick in both runners.
 
 ---
 
@@ -354,6 +357,10 @@ options.Phases = neat.PhaseOptions{
 - `Schedule` overrides the default `{Default, Prune}` cycle.
 - `Trainer` is only required for the trainable phases. It is injected, so
   `engine/neat` never imports `engine/backprop`.
+- `Enabled=false` always stays in `Mode`, even if `Schedule` is set.
+- Snapshots include phase progress; trainers are code, so call
+  `population.SetPhaseTrainer(trainer)` after restoring a population that may
+  enter a trainable phase.
 
 The active phase is available as `population.Phase()`.
 
@@ -362,7 +369,7 @@ The active phase is available as `population.Phase()`.
 ## 8. HyperNEAT
 
 ```go
-cppn, err := hyperneat.NewCPPN(cppnGenome) // genome with 6 inputs, >=1 output
+cppn, err := hyperneat.NewCPPN(cppnGenome) // genome with 4 (2D) or 6 (3D) inputs
 
 layout := hyperneat.NewGridSubstrateLayout(1, 4, 2, 2) // bias, inputs, hidden, outputs
 
@@ -379,15 +386,22 @@ For evolvable substrates, discover hidden points and feed them into a layout:
 
 ```go
 esOptions := hyperneat.DefaultESOptions()
-points, err := hyperneat.DiscoverHiddenPoints(cppn, esOptions)
-
-layout := hyperneat.NewMappedEvolvableSubstrateLayout(4, 2)
-layout.SetHiddenPoints(points)
+baseLayout := hyperneat.NewGridSubstrateLayout(1, 4, 0, 2)
+layout, solver, err := hyperneat.BuildESSolver(baseLayout, cppn, esOptions, solverOptions)
 ```
 
+`BuildESSolver` performs source-specific quadtree placement, hidden-to-hidden
+expansion over `IterationLevel`, sparse feed-forward connectivity, and network
+cleanup. `DiscoverESSubstrate` returns the points/edges separately for custom
+layouts.
+
 The CPPN genome itself is evolved with the normal `neat.Population` machinery.
-A CPPN always has `hyperneat.CPPNInputs` (6) inputs; use `cppn.OutputCount()`
-for the number of outputs.
+A CPPN consumes `hyperneat.CPPNInputs2D` (4) or `hyperneat.CPPNInputs` (6)
+inputs; use `cppn.OutputCount()` for the number of outputs. Substrates are
+feed-forward. With LEO, the hard link-expression gate has zero gradient in
+`CPPNTrainer`; weight gradients flow through output 0. A CPPN-appropriate
+activation pool including cosine is available as
+`hyperneat.DefaultCPPNActivations()`.
 
 ---
 
@@ -404,14 +418,17 @@ if err := simulation.SaveTo("run_snapshot.json"); err != nil {
 
 // Resume later:
 restored, err := simulation.LoadSimulation("run_snapshot.json", NewMyWorld(...))
-restored.SetReward(myReward) // callbacks are code, re-register them
+restored.SetReward(myReward)      // callbacks are code, re-register them
 restored.SetRunner(simulation.ChannelRunner{})
+restored.SetBrainFactory(myFactory) // needed if the original simulation used a custom brain
 ```
 
 Snapshots include the world state, the population (genomes, species, innovation
-tracker and RNG state). Resuming continues the run bit-for-bit. Population-only
+tracker, RNG state, phase progress), the simulation world-reset RNG, and
+last/history statistics. Resuming continues the run bit-for-bit. Population-only
 snapshots are also available via `population.Encode()` and
-`neat.DecodePopulation`.
+`neat.ParsePopulation`; call `population.SetPhaseTrainer(trainer)` after
+restoring if trainable phases may run.
 
 For population-only state (no `World`), just write the bytes:
 
