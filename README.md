@@ -46,6 +46,14 @@ can express as sensors and controls.
 - `engine/backprop` is the differentiable graph over an evolved genome, with
   MSE / cross-entropy losses and SGD+momentum / RMSProp optimizers. NEAT grows
   the topology in epoches whereas gradient descent refines the weights.
+- `engine/memory` is an ADNC-inspired content-based external memory unit with
+  optional ADNC initialization, linear signal projection + layer normalization,
+  multi-write heads, an optional temporal-link DNC reference mode,
+  deterministic snapshots, and reverse-mode step/sequence gradients for BPTT
+  across content, multi-write and temporal-link modes.
+  Examples also include a sequence BPTT NEAT trainer,
+  evolution+gradient hybrid search, CPPN-generated projections, and an
+  offline-only bidirectional controller.
 - `engine/hyperneat` is the CPPN-based indirect encoding, grid/layered/evolvable
   substrate layouts, 2D (4-input) and 3D (6-input) CPPNs, threshold/LEO link
   expression, ES-HyperNEAT discovery (per-input/output quadtree placement,
@@ -73,6 +81,13 @@ go run ./examples/pong;                 # evolve a paddle controller
 go run ./examples/hyperneat;            # ES-HyperNEAT shape detection
 go run ./examples/hyperneat_gradient;   # gradient training of substrate + CPPN
 go run ./examples/point_classifier;     # point classifier (host CLI fallback)
+go run ./examples/memory_delayed_recall;# NEAT controller with external memory
+go run ./examples/memory_context_rule;  # context-dependent memory decisions
+go run ./examples/memory_incident;      # synthetic EDR incident memory task
+go run ./examples/memory_hybrid;        # evolution + sequence BPTT hybrid
+go run ./examples/memory_cppn;          # CPPN-generated projection with BPTT
+go run ./examples/memory_qa;            # associative key-value recall benchmark
+go run ./examples/memory_ablation;      # evolution/BPTT/hybrid/CPPN ablations
 ```
 
 ## Usage: Interactive Example
@@ -131,6 +146,7 @@ resume bit-identity tests including phases, trainers, and custom brains.
 
 - [Architecture](docs/architecture.md) documents packages, data flow, core types.
 - [Implementation guide](docs/implementation.md) documents how to use this library.
+- [Memory unit](docs/memory.md) documents the ADNC-inspired memory architecture and NEAT integration.
 - [Testing and benchmarking guide](docs/testing.md) documents the correctness proofs and benchmarks.
 
 ## License

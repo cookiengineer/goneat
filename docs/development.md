@@ -39,7 +39,7 @@ There is no external linter configured; `gofmt` + `go vet` are the gate.
 - Follow `docs/codestyle.md` for all Go code in this repository.
 - Human-readable names for variables, functions, types and packages.
 - Categorical packages: `engine/neat`, `engine/backprop`, `engine/hyperneat`,
-  `engine/vector`, `adapter`, `agent`, `simulation`.
+  `engine/memory`, `engine/vector`, `adapter`, `agent`, `simulation`.
 - No global `math/rand`: every stochastic component takes a seeded
   `*rand.Rand` so runs are reproducible.
 - Determinism: `InlineRunner` and `ChannelRunner` must produce identical
@@ -53,6 +53,13 @@ There is no external linter configured; `gofmt` + `go vet` are the gate.
 - HyperNEAT supports two gradient paths: `agent.NewHyperNeatBrain` trains
   substrate weights; `hyperneat.CppnTrainer` differentiates substrate loss back
   into the CPPN.
+- External memory lives in `engine/memory`; NEAT controller wiring, sequence
+  BPTT, hybrid search, CPPN projection, and offline bidirectional helpers live
+  in `examples/internal/memorytask`. Keep `engine/memory` independent of
+  `engine/neat`. See `docs/memory.md`.
+- Memory changes should preserve finite-difference gradient checks for
+  projector/layer norm, single/multi-write, sequence BPTT, and temporal-link
+  modes, and keep the memory ablation example passing.
 - Phased Searching lives in `engine/neat/phase.go`: phases Default
   (complexify), Prune (simplify), Backprop and Hybrid. `Options.Phases` selects
   a fixed mode or a cycling schedule; `PhaseTrainer` is injected so
@@ -70,10 +77,14 @@ engine/vector     SIMD/scalar math kernels
 engine/neat       genetic core (genome, network, species, population)
 engine/backprop   differentiable graph over a neat.Genome
 engine/hyperneat  CPPN, substrate layouts, ES-HyperNEAT
+engine/memory     ADNC-inspired content-based/multi-write/DNC memory unit
 adapter           sensor/control vectorizers and placement manifest
 agent             Agent, Brain, Trainer, Training
 simulation        World, Simulation, callbacks, runners, snapshot
-examples/         xor, pong, hyperneat, hyperneat_gradient, parabola
+examples/         xor, pong, hyperneat, hyperneat_gradient, parabola,
+                  memory_delayed_recall, memory_context_rule, memory_incident,
+                  memory_hybrid, memory_cppn, memory_qa, memory_ablation
+examples/internal/memorytask  shared NEAT memory controller/trainer helpers
 benchmarks/       parity, multiplexer, cartpole, polynomial, phase comparison
-docs/             plan, roadmap, architecture, task tracking
+docs/             architecture, implementation, testing, memory, development
 ```

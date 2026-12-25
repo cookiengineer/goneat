@@ -227,5 +227,18 @@ func (g *Graph) accumulate(node neat.NodeGene) {
 // WeightGradients returns dLoss/dWeight keyed by connection innovation.
 func (g *Graph) WeightGradients() map[int]float64 { return g.dWeights }
 
+// InputGradients returns dLoss/dInput in input-frame order after the last
+// AccumulateOutputGradient call. The returned slice is newly allocated.
+func (g *Graph) InputGradients() []float64 {
+
+	ids := g.network.InputIDs()
+	result := make([]float64, len(ids))
+	for index, id := range ids {
+		result[index] = g.dValues[id]
+	}
+	return result
+
+}
+
 // Values returns the last computed node activations keyed by node ID.
 func (g *Graph) Values() map[int]float64 { return g.values }

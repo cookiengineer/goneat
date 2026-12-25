@@ -43,6 +43,8 @@ adapter           standalone sensor/control vectorizers
 engine/neat       genetic core; depends on engine/random
 engine/backprop   differentiable graph; depends on engine/neat
 engine/hyperneat  CPPN + substrate; depends on engine/neat, engine/backprop
+engine/memory     standalone ADNC-inspired external memory; depends on engine/random
+examples/internal/memorytask  NEAT controller wiring + sequence BPTT/hybrid/CPPN helpers
 agent             Brain/Trainer/Agent; depends on neat, backprop, hyperneat, random
 simulation        World/Runners/Snapshot; depends on agent, neat
 benchmarks        standard tasks; depends on neat, backprop, random
@@ -62,6 +64,8 @@ differentiable layer.
 | `engine/neat` | Genomes, innovation tracking, phenotype networks, mutation/crossover, speciation, population/epochs, phased searching, JSON snapshots. |
 | `engine/backprop` | Differentiable graph over a `neat.Network`, losses (MSE, cross-entropy), optimizers (SGD+momentum, RMSProp), and a persistent `Trainer`. |
 | `engine/hyperneat` | CPPN over a genome, substrate layouts (grid and evolvable), link-expression rules (threshold and LEO), substrate solver, ES-HyperNEAT discovery, CPPN gradient trainer. |
+| `engine/memory` | ADNC-inspired content-based external memory unit with single/multi-write and temporal-link DNC modes, ADNC initialization, deterministic snapshots, projection + layer norm, and forward/reverse passes for BPTT. See `docs/memory.md`. |
+| `examples/internal/memorytask` | Shared NEAT integration helpers for the memory examples: faithful controller tick order, ablations, sequence BPTT trainer, hybrid evolution+BPTT, CPPN projection, and offline bidirectional rollout. |
 | `agent` | Brain-agnostic `Agent` with `Reward`/`Punish`; `NEATBrain`, `BackpropBrain`, and a HyperNEAT-substrate brain. |
 | `simulation` | `World` interface, per-tick reward/punish callbacks, lock-step `InlineRunner` and `ChannelRunner`, resumable snapshots with optional auto-save. |
 | `benchmarks` | Standard comparison tasks: parity, multiplexer, CartPole, polynomial-boundary classification, plus the phase-comparison harness. |
@@ -190,7 +194,11 @@ population snapshot format is versioned (currently version 2).
 - `Backward(loss, targets)` computes `dLoss/dWeight` per connection innovation,
 - `AccumulateOutputGradient(gradient)` seeds an output gradient without
   clearing weight gradients, which lets a function that queries the network
-  many times (the CPPN case) accumulate parameter gradients.
+  many times (the CPPN case, or repeated memory-controller timesteps)
+  accumulate parameter gradients,
+- `InputGradients()` exposes `dLoss/dInput` after `AccumulateOutputGradient`,
+  which is needed to backpropagate through a controller network across time
+  (sequence BPTT).
 
 `Trainer` applies gradients to `Genome.Connections[].Weight` with a persistent
 optimizer state keyed by innovation, then clips weights. `Loss` is an interface
@@ -243,7 +251,43 @@ There are two gradient paths over HyperNEAT:
 
 ---
 
-## 7. `agent` - brains and fitness
+## 7. `engine/memory` - external working memory
+
+`engine/memory` implements an ADNC-inspired, content-addressed differentiable
+memory module. It is independent of NEAT and has no dependency on
+`engine/backprop`; the NEAT wiring is supplied by the example integration layer
+in `examples/internal/memorytask` (the reusable reference for building your own
+brain integration).
+
+Core types:
+
+- `memory.Options` configures `MemoryLength` (`N`), `MemoryWidth` (`W`),
+  `ReadHeads` (`R`), `WriteHeads` (`WH`), initialization, magnitude damping,
+  and optional temporal links.
+- `memory.Unit` owns content attention, usage allocation, write/erase updates,
+  multi-write updates, optional DNC temporal links/read modes, and the
+  forward/reverse passes.
+- `memory.State` holds memory, usage, write/read weightings, and optional
+  precedence/link matrix state. It supports deterministic JSON snapshots.
+- `memory.Projector` implements ADNC's linear signal projection and optional
+  layer normalization (`Scale`, `Beta`, `Epsilon=1e-6`), with parameter
+  gradients.
+- `memory.StepCache`/`StepBackward`/`StepSequenceBackward` provide BPTT
+  through memory state, including multi-write allocation and temporal links.
+
+The NEAT integration uses the faithful tick order: observation plus previous
+cell output feeds the controller, the controller latent passes through the
+projector/layer norm into the memory, and the action pass consumes the current
+readout and latent. The memory examples add evolution-only, sequence BPTT,
+hybrid evolution+BPTT, CPPN-generated projection, associative recall, and
+offline bidirectional exploration paths.
+
+See [memory.md](memory.md) for the full architecture, equations, API, examples,
+and ADNC fidelity notes.
+
+---
+
+## 8. `agent` - brains and fitness
 
 ```go
 type Brain interface {
@@ -273,7 +317,7 @@ implements `Trainer`, perform immediate gradient learning. `NEATBrain` wraps a
 
 ---
 
-## 8. `simulation` - connecting brains to a world
+## 9. `simulation` - connecting brains to a world
 
 ```go
 type World interface {
@@ -317,7 +361,7 @@ are code and are re-registered by the caller after a restore (for example with
 
 ---
 
-## 9. `adapter` - translation
+## 10. `adapter` - translation
 
 ```go
 type Sensor interface {
@@ -355,7 +399,7 @@ HyperNEAT placement). The available adapters are:
 
 ---
 
-## 10. `engine/random` and `engine/vector`
+## 11. `engine/random` and `engine/vector`
 
 `engine/random` is a PCG32 generator with `Uint64`, `Intn`, `Float64`,
 `NormFloat64` (Box-Muller with a cached spare) and JSON round-tripping. Every
@@ -368,7 +412,7 @@ implementation is used. Both backends are covered by the same reference tests.
 
 ---
 
-## 11. Determinism guarantees
+## 12. Determinism guarantees
 
 - No global randomness: each population, world and agent owns a seeded
   `*random.Rand`; `engine/random` makes its state part of snapshots.
@@ -377,3 +421,6 @@ implementation is used. Both backends are covered by the same reference tests.
   speciaton use sorted order.
 - `InlineRunner` and `ChannelRunner` are asserted to be byte-identical.
 - Population and simulation snapshots restore bit-for-bit.
+- Memory unit states use deterministic seeded initialization and snapshot
+  round-trips; dropout seeds are explicit and reset per rollout. Reverse-pass
+  gradient tests cover single, multi-write, sequence, and temporal-link modes.

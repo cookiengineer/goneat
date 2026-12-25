@@ -21,7 +21,7 @@ is available when the binary is built with `GOEXPERIMENT=simd`.
 
 ---
 
-## 2. Model your program as a `World`
+## 2. Model your program as a World
 
 A `World` is the only thing the simulation knows about your program. It exposes
 normalized sensor frames and accepts normalized control frames.
@@ -405,7 +405,101 @@ activation pool including cosine is available as
 
 ---
 
-## 9. Snapshots and auto-save
+## 9. External memory with NEAT
+
+`engine/memory` provides an ADNC-inspired content-addressed external memory
+module that can augment a NEAT controller with working memory across ticks.
+The package is independent of `engine/neat`; the shared NEAT controller wiring,
+sequence trainer, hybrid search, CPPN projection, and offline bidirectional
+helpers live in `examples/internal/memorytask` and are the reference integration
+to copy into a decision engine (because that package is internal to the
+examples tree, copy the wiring into your own package for production use).
+
+### Memory unit
+
+```go
+import "github.com/cookiengineer/goneat/engine/memory"
+
+options := memory.ADNCOptions(32, 8, 2, 7) // N, W, read heads, seed
+options.MagnitudeFloor = 1e-3
+
+unit, err := memory.New(options)
+if err != nil {
+    log.Fatal(err)
+}
+state := unit.NewState()
+layout := unit.Layout()
+signals := make([]float64, layout.Count)
+readout := make([]float64, unit.ReadoutSize())
+if err := unit.Step(&state, signals, readout); err != nil {
+    log.Fatal(err)
+}
+```
+
+- `InitializationZero` starts from empty memory (useful for per-incident state).
+- `InitializationADNC` uses ADNC's `1/(N*W)` memory fill and `Uniform(0,1/N)`
+  read/write weighting initialization.
+- `WriteHeads > 1` enables the multi-write content-based variant.
+- `TemporalLinks = true` enables the full DNC link matrix, precedence vector,
+  and backward/content/forward read modes (single write head).
+- `EncodeState`/`DecodeState` round-trip validated JSON state snapshots.
+
+### NEAT controller wiring
+
+The faithful tick order in `examples/internal/memorytask` is:
+
+```text
+observation_t + previous_cell_output -> NEAT controller -> latent_t
+    -> memory.Projector (optional LayerNorm) -> memory signals
+    -> memory.Unit.Step -> readout_t
+    -> action pass sees observation_t + previous_cell_output + readout_t + latent_t
+```
+
+`ControllerConfig` selects the memory options, projector, optional layer norm,
+bypass dropout, and ablation mode (`ModeMemory`, `ModeNoMemory`, `ModeNoRead`,
+`ModeNoWrite`). The controller resets memory state per episode.
+
+```go
+import "github.com/cookiengineer/goneat/examples/internal/memorytask"
+
+controller, err := memorytask.NewControllerWithConfig(obsCount, actionCount, memorytask.ControllerConfig{
+    Mode:          memorytask.ModeMemory,
+    Memory:        options,
+    Projector:     projector, // nil creates an identity projector
+    BypassDropout: 0.1,
+    DropoutSeed:   7,
+})
+```
+
+### Training paths
+
+- **Evolution-only:** use `memorytask.Evolve` or normal `neat.Population`
+  evaluation; examples: `memory_delayed_recall`, `memory_context_rule`,
+  `memory_incident`.
+- **Sequence BPTT:** `memorytask.SequenceTrainer` trains controller genome
+  weights and projector/layer-norm parameters through multi-tick memory state
+  using `backprop.Graph.InputGradients` and `memory.StepSequenceBackward`;
+  example: `memory_qa`.
+- **Hybrid evolution + BPTT:** `memorytask.EvolveHybrid` evolves topology and
+  applies inner-loop sequence-BPTT weight refinement per genome; example:
+  `memory_hybrid`.
+- **CPPN-generated projection:** `memorytask.CPPNProjection` maps latent/signal
+  coordinates through a CPPN to projector weights and chains weight gradients
+  back into the CPPN; example: `memory_cppn`.
+- **Offline bidirectional:** `memorytask.BidirectionalController` runs a
+  backward NEAT controller over the reversed sequence and a forward controller
+  with memory. It requires the complete sequence and is not for causal endpoint
+  decisions.
+- **Ablation comparison:** `examples/memory_ablation` compares evolution, BPTT,
+  hybrid, and CPPN projection across delayed-cue and associative-recall tasks.
+
+`docs/memory.md` contains the full equations, signal layouts, projection API,
+snapshot details, ADNC fidelity table, and deployment guidance for offline EDR
+endpoints.
+
+---
+
+## 10. Snapshots and auto-save
 
 ```go
 // Periodic checkpoints while training.
@@ -442,11 +536,11 @@ state is not committed.
 
 ---
 
-## 10. Conventions
+## 11. Conventions
 
 - Prefer human-readable names and the categorical package layout
-  (`engine/neat`, `engine/backprop`, `engine/hyperneat`, `adapter`, `agent`,
-  `simulation`).
+  (`engine/neat`, `engine/backprop`, `engine/hyperneat`, `engine/memory`,
+  `adapter`, `agent`, `simulation`).
 - Never use global `math/rand`. Every stochastic component takes a seeded
   `*random.Rand`.
 - Keep worlds deterministic given `Reset(seed)` so snapshots and parallel runs
@@ -455,3 +549,6 @@ state is not committed.
   inconsistent configuration.
 - Run `gofmt`, `go vet` and the tests before committing (see the testing
   guide).
+- Keep memory unit math in `engine/memory` independent of NEAT; keep NEAT
+  wiring and training helpers in an integration package such as
+  `examples/internal/memorytask`.

@@ -37,9 +37,10 @@ linter.
 | `engine/neat` | paper-conformance invariants, genes, networks, crossover, distance, sharing/stagnation, homology, phases, snapshots |
 | `engine/backprop` | numerical gradient check, learns XOR, optimizer state |
 | `engine/hyperneat` | CPPN symmetry, 2D/3D CPPNs, layered/direct links, LEO gradient check, ES depth/bounds/source discovery/connectivity |
+| `engine/memory` | ADNC initialization/layout, content attention, usage/allocation, multi-write, temporal links/read modes, snapshots, finite-difference gradients for projector/layer norm/memory/sequence |
 | `simulation` | runner equivalence, callback/seed/cancel validation, custom-brain resume, auto-save and history |
 | `benchmarks` | standard tasks and phase comparison |
-| `examples/*` | end-to-end demos |
+| `examples/*` | end-to-end demos, including memory recall, context, incident, hybrid, CPPN, QA, and ablation examples |
 
 Run one package or one test:
 
@@ -77,6 +78,22 @@ finite differences for every connection of a small genome. `engine/hyperneat`
 does the same for CPPN gradients (`TestCppnTrainerGradientDirection`), which
 validates the chain rule through the substrate and link-expression function.
 
+`engine/memory` extends this to the external memory module:
+
+- `TestProjectorGradients` checks linear and layer-normalized projection
+  gradients for weights, bias, scale, beta, and input.
+- `TestStepBackwardGradients` and `TestStepSequenceBackwardGradients` check the
+  content-based memory step and multi-step BPTT.
+- `TestMultiWriteStepBackwardGradients` checks multi-write allocation, write,
+  erase, and read gradients.
+- `TestDNCStepBackwardGradients` checks temporal link, precedence, read-mode,
+  and attention gradients.
+- `examples/internal/memorytask` checks sequence-BPTT gradients through the
+  NEAT controller, projector, and CPPN projection, plus hybrid evolution.
+
+These are verified against central finite differences, like the other
+differentiable paths in the repository.
+
 ### Structural correctness
 
 - `TestCrossoverAndMutationStayAcyclic` fuzzes 1000 crossover+mutate rounds and
@@ -113,6 +130,10 @@ validates the chain rule through the substrate and link-expression function.
   can be loaded and continued.
 - `engine/neat.TestPopulationSnapshotResumeIsDeterministic` does the same at the
   population level.
+- `engine/memory.TestSnapshotRoundTripReplay` and `TestDNCSnapshotRoundTrip`
+  verify memory state serialization, validation, and deterministic replay;
+  `examples/internal/memorytask` tests verify deterministic dropout seeds and
+  same-tick read-to-action controller behavior.
 
 ---
 
@@ -185,6 +206,38 @@ go test -bench='XOR|TrainStep' -count=5 ./... | tee before.txt
 go test -bench='XOR|TrainStep' -count=5 ./... | tee after.txt
 diff before.txt after.txt
 ```
+
+### Memory ablations and task comparisons
+
+The memory examples act as end-to-end benchmarks for the ADNC-inspired memory
+integration:
+
+```sh
+go test ./examples/memory_delayed_recall ./examples/memory_context_rule \
+  ./examples/memory_incident ./examples/memory_hybrid ./examples/memory_cppn \
+  ./examples/memory_qa ./examples/memory_ablation -count=1
+go run ./examples/memory_ablation
+```
+
+`examples/memory_ablation` compares four training modes across two tasks and
+two seeds: evolution-only, sequence-BPTT-only, hybrid evolution+BPTT, and
+CPPN-generated projection. With its small deterministic budgets it reports:
+
+```text
+task                 mode         seeds    mean accuracy
+delayed-cue          evolution    2        1.0000
+delayed-cue          bptt         2        1.0000
+delayed-cue          hybrid       2        1.0000
+delayed-cue          cppn         2        1.0000
+associative-recall   evolution    2        0.8750
+associative-recall   bptt         2        1.0000
+associative-recall   hybrid       2        0.7500
+associative-recall   cppn         2        1.0000
+```
+
+These are small synthetic tasks, not ADNC-scale bAbI/CNN RC benchmarks. They are
+regression gates for memory gradients, NEAT integration, hybrid search, CPPN
+projection chaining, and offline bidirectional behavior.
 
 ---
 
