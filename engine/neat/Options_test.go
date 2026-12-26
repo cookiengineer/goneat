@@ -61,7 +61,7 @@ func TestActivationAggregation(t *testing.T) {
 	if ActivationMult.IsAggregation() != true || ActivationAdd.IsAggregation() != true {
 		t.Fatalf("mult/add should be aggregations")
 	}
-	if ActivationSigmoid.IsAggregation() {
+	if ActivationSigmoid.IsAggregation() == true {
 		t.Fatalf("sigmoid should not be an aggregation")
 	}
 

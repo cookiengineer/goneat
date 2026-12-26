@@ -20,9 +20,11 @@ func MutateWithPhase(genome *Genome, tracker *InnovationTracker, options Options
 		if rng.Float64() < options.PruneNodeRate {
 			PruneNode(genome, rng)
 		}
+
 	case PhaseBackprop:
 		// NOTE: Weight-only exploitation; gradient training is applied by the
 		// population after reproduction.
+
 	default:
 		if rng.Float64() < options.AddLinkRate {
 			AddLink(genome, tracker, options, rng)

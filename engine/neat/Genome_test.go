@@ -1,10 +1,8 @@
 package neat
 
-import (
-	"encoding/json"
-	"math"
-	"testing"
-)
+import "encoding/json"
+import "math"
+import "testing"
 
 func TestSpeciesStagnationTracksHistoricalBest(t *testing.T) {
 
@@ -110,6 +108,7 @@ func TestAddNodeStructuralHomologyAcrossGenomes(t *testing.T) {
 	}
 	for _, connection := range a.Connections {
 		if connection.In == a_node || connection.Out == a_node {
+
 			index := b.ConnectionIndex(connection.Innovation)
 			if index < 0 {
 				t.Fatalf("connection innovation %d not homologous in second genome", connection.Innovation)
@@ -117,6 +116,7 @@ func TestAddNodeStructuralHomologyAcrossGenomes(t *testing.T) {
 			if b.Connections[index].In != connection.In || b.Connections[index].Out != connection.Out {
 				t.Fatalf("homologous innovation has different endpoints")
 			}
+
 		}
 	}
 
@@ -163,6 +163,7 @@ func TestCrossoverPaperDisabledRuleAndFitnessTie(t *testing.T) {
 	enabled := 0
 	trials := 1000
 	for seed := int64(0); seed < int64(trials); seed++ {
+
 		child := Crossover(parent_a, parent_b, newTestRand(seed))
 		index := child.ConnectionIndex(parent_a.Connections[0].Innovation)
 		if index < 0 {
@@ -171,6 +172,7 @@ func TestCrossoverPaperDisabledRuleAndFitnessTie(t *testing.T) {
 		if child.Connections[index].Enabled == true {
 			enabled++
 		}
+
 	}
 	rate := float64(enabled) / float64(trials)
 	if rate < 0.20 || rate > 0.30 {
@@ -181,10 +183,12 @@ func TestCrossoverPaperDisabledRuleAndFitnessTie(t *testing.T) {
 	parent_a.Connections = append(parent_a.Connections, extra)
 	included := 0
 	for seed := int64(0); seed < int64(trials); seed++ {
+
 		child := Crossover(parent_a, parent_b, newTestRand(seed+10000))
 		if child.ConnectionIndex(extra.Innovation) >= 0 {
 			included++
 		}
+
 	}
 	tie_rate := float64(included) / float64(trials)
 	if tie_rate < 0.4 || tie_rate > 0.6 {
@@ -208,19 +212,23 @@ func TestPopulationChildrenHaveSpeciesAndCurrentRepresentative(t *testing.T) {
 		}
 	}
 	for _, species := range population.Species() {
+
 		if len(species.Members) == 0 {
 			continue
 		}
 		member_ids := make(map[int]bool)
 		for _, member := range species.Members {
+
 			member_ids[member.ID] = true
 			if member.SpeciesID != species.ID {
 				t.Fatalf("genome %d species ID %d, want %d", member.ID, member.SpeciesID, species.ID)
 			}
+
 		}
 		if species.Representative == nil || member_ids[species.Representative.ID] != true {
 			t.Fatalf("species %d representative is not a current member", species.ID)
 		}
+
 	}
 
 }
@@ -251,6 +259,7 @@ func TestElitismCopiesRequestedCount(t *testing.T) {
 	// Members were sorted descending, so the two elites must match the top two.
 	species.sortByFitness()
 	for index := 0; index < 2; index++ {
+
 		if len(children[index].WeightVector()) != len(genomes[index].WeightVector()) {
 			t.Fatalf("elite %d size mismatch", index)
 		}
@@ -261,6 +270,7 @@ func TestElitismCopiesRequestedCount(t *testing.T) {
 				t.Fatalf("elite %d differs from top member %d", index, index)
 			}
 		}
+
 	}
 
 }
@@ -268,6 +278,7 @@ func TestElitismCopiesRequestedCount(t *testing.T) {
 func TestPopulationPhaseSnapshotResumeWithTrainer(t *testing.T) {
 
 	build_options := func(calls *int) Options {
+
 		options := xorOptions()
 		options.PopulationSize = 8
 		options.Seed = 77
@@ -278,13 +289,16 @@ func TestPopulationPhaseSnapshotResumeWithTrainer(t *testing.T) {
 			TrainIterations: 1,
 		}
 		options.Phases.Trainer = PhaseTrainerFunc(func(genome *Genome, iterations int) error {
+
 			*calls++
 			for index := range genome.Connections {
 				genome.Connections[index].Weight += 0.001
 			}
 			return nil
+
 		})
 		return options
+
 	}
 
 	original_calls := 0
@@ -311,20 +325,24 @@ func TestPopulationPhaseSnapshotResumeWithTrainer(t *testing.T) {
 	}
 	restored_calls := 0
 	restored.SetPhaseTrainer(PhaseTrainerFunc(func(genome *Genome, iterations int) error {
+
 		restored_calls++
 		for index := range genome.Connections {
 			genome.Connections[index].Weight += 0.001
 		}
 		return nil
+
 	}))
 	original_before := original_calls
 	for generation := 0; generation < 3; generation++ {
+
 		if _, err := original.Epoch(EvaluatorFunc(xorEvaluator), nil); err != nil {
 			t.Fatalf("original epoch: %v", err)
 		}
 		if _, err := restored.Epoch(EvaluatorFunc(xorEvaluator), nil); err != nil {
 			t.Fatalf("restored epoch: %v", err)
 		}
+
 	}
 	original_json, _ := json.Marshal(original.Genomes())
 	restored_json, _ := json.Marshal(restored.Genomes())
@@ -388,22 +406,27 @@ func TestPopulationSolvesXORAcrossSeeds(t *testing.T) {
 
 	patterns := [][3]float64{{0, 0, 0}, {0, 1, 1}, {1, 0, 1}, {1, 1, 0}}
 	solved := func(genome *Genome) bool {
+
 		network, err := NewNetwork(genome)
 		if err != nil {
 			return false
 		}
 		outputs := make([]float64, 1)
 		for _, pattern := range patterns {
+
 			if err := network.Activate([]float64{pattern[0], pattern[1]}, outputs); err != nil {
 				return false
 			}
 			if (outputs[0] >= 0.5) != (pattern[2] == 1) {
 				return false
 			}
+
 		}
 		return true
+
 	}
 	for _, seed := range []int64{1, 2, 3} {
+
 		options := xorOptions()
 		options.PopulationSize = 60
 		options.Seed = seed
@@ -413,17 +436,22 @@ func TestPopulationSolvesXORAcrossSeeds(t *testing.T) {
 		}
 		found := false
 		for generation := 0; generation < 400; generation++ {
+
 			if _, err := population.Epoch(EvaluatorFunc(xorEvaluator), nil); err != nil {
 				t.Fatalf("seed %d epoch: %v", seed, err)
 			}
-			if solved(population.BestGenome()) {
+			if solved(population.BestGenome()) == true {
+
 				found = true
 				break
+
 			}
+
 		}
 		if found != true {
 			t.Fatalf("seed %d did not solve XOR in 400 generations", seed)
 		}
+
 	}
 
 }

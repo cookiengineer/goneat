@@ -109,37 +109,43 @@ func (n *Network) Value(id int) float64 { return n.values[id] }
 // Activate evaluates the network for the given inputs and writes the outputs.
 func (n *Network) Activate(inputs []float64, outputs []float64) error {
 
-	if len(inputs) < len(n.inputIDs) {
+	if len(inputs) >= len(n.inputIDs) {
+
+		if len(outputs) >= len(n.outputIDs) {
+
+			for id := range n.values {
+				n.values[id] = 0
+			}
+			for index, id := range n.inputIDs {
+				n.values[id] = inputs[index]
+			}
+			if n.hasBias == true {
+				n.values[n.biasID] = 1
+			}
+
+			for _, id := range n.order {
+
+				node := n.genome.NodeByID(id)
+				if node != nil && node.Type != NodeInput && node.Type != NodeBias {
+
+					n.values[id] = n.evaluateNode(*node)
+				} else {
+					continue
+				}
+
+			}
+
+			for index, id := range n.outputIDs {
+				outputs[index] = n.values[id]
+			}
+			return nil
+
+		} else {
+			return errors.New("Network.Activate: output buffer too small")
+		}
+	} else {
 		return errors.New("Network.Activate: not enough inputs for network")
 	}
-	if len(outputs) < len(n.outputIDs) {
-		return errors.New("Network.Activate: output buffer too small")
-	}
-
-	for id := range n.values {
-		n.values[id] = 0
-	}
-	for index, id := range n.inputIDs {
-		n.values[id] = inputs[index]
-	}
-	if n.hasBias == true {
-		n.values[n.biasID] = 1
-	}
-
-	for _, id := range n.order {
-
-		node := n.genome.NodeByID(id)
-		if node == nil || node.Type == NodeInput || node.Type == NodeBias {
-			continue
-		}
-		n.values[id] = n.evaluateNode(*node)
-
-	}
-
-	for index, id := range n.outputIDs {
-		outputs[index] = n.values[id]
-	}
-	return nil
 
 }
 
@@ -148,7 +154,18 @@ func (n *Network) evaluateNode(node NodeGene) float64 {
 	indices := n.incoming[node.ID]
 	if len(indices) > 0 {
 
-		if node.Activation == ActivationMult {
+		if node.Activation != ActivationMult {
+
+			sum := 0.0
+			for _, index := range indices {
+
+				connection := n.genome.Connections[index]
+				sum += connection.Weight * n.values[connection.In]
+
+			}
+			return node.Activation.Apply(sum)
+
+		} else {
 
 			product := 1.0
 			for _, index := range indices {
@@ -160,15 +177,6 @@ func (n *Network) evaluateNode(node NodeGene) float64 {
 			return product
 
 		}
-
-		sum := 0.0
-		for _, index := range indices {
-
-			connection := n.genome.Connections[index]
-			sum += connection.Weight * n.values[connection.In]
-
-		}
-		return node.Activation.Apply(sum)
 
 	} else {
 		return node.Activation.Apply(0)

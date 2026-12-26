@@ -52,12 +52,14 @@ func CompatibilityDistance(a, b *Genome, excess_coefficient, disjoint_coefficien
 		case is_in_a == true && is_in_b == true:
 			matching++
 			weight_difference += math.Abs(gene_a.Weight - genes_b[innovation].Weight)
+
 		case is_in_a == true:
 			if innovation > max_b {
 				excess++
 			} else {
 				disjoint++
 			}
+
 		default:
 			if innovation > max_a {
 				excess++

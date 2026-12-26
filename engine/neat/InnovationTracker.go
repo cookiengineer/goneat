@@ -49,16 +49,18 @@ func (t *InnovationTracker) ConnectionInnovation(in, out int) int {
 // crossover. The node's activation remains a per-mutation property.
 func (t *InnovationTracker) SplitConnection(parent_innovation int) (int, bool) {
 
-	if split, ok := t.splits[parent_innovation]; ok == true {
+	if split, ok := t.splits[parent_innovation]; ok != true {
+
+		node_id := t.NextNodeID()
+		t.splits[parent_innovation] = splitState{
+			ParentInnovation: parent_innovation,
+			NodeID:           node_id,
+		}
+		return node_id, false
+
+	} else {
 		return split.NodeID, true
 	}
-
-	node_id := t.NextNodeID()
-	t.splits[parent_innovation] = splitState{
-		ParentInnovation: parent_innovation,
-		NodeID:           node_id,
-	}
-	return node_id, false
 
 }
 
@@ -141,13 +143,17 @@ func (t *InnovationTracker) MarshalState() innovationState {
 	// Go's randomized map iteration.
 	sort.Slice(state.Connections, func(i, j int) bool {
 
-		if state.Connections[i].Innovation != state.Connections[j].Innovation {
+		if state.Connections[i].Innovation == state.Connections[j].Innovation {
+
+			if state.Connections[i].In == state.Connections[j].In {
+
+				return state.Connections[i].Out < state.Connections[j].Out
+			} else {
+				return state.Connections[i].In < state.Connections[j].In
+			}
+		} else {
 			return state.Connections[i].Innovation < state.Connections[j].Innovation
 		}
-		if state.Connections[i].In != state.Connections[j].In {
-			return state.Connections[i].In < state.Connections[j].In
-		}
-		return state.Connections[i].Out < state.Connections[j].Out
 
 	})
 	return state
@@ -162,10 +168,12 @@ func (t *InnovationTracker) UnmarshalState(state innovationState) {
 		t.observe(connection.In, connection.Out, connection.Innovation)
 	}
 	for _, split := range state.Splits {
+
 		t.splits[split.ParentInnovation] = split
 		if split.NodeID >= t.nextNodeID {
 			t.nextNodeID = split.NodeID + 1
 		}
+
 	}
 
 }

@@ -9,7 +9,7 @@ func PruneLink(genome *Genome, rng *random.Rand) bool {
 
 	enabled := make([]int, 0, len(genome.Connections))
 	for index := range genome.Connections {
-		if genome.Connections[index].Enabled {
+		if genome.Connections[index].Enabled == true {
 			enabled = append(enabled, index)
 		}
 	}

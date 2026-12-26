@@ -184,7 +184,7 @@ func (g *Genome) EnabledConnectionCount() int {
 
 	count := 0
 	for i := range g.Connections {
-		if g.Connections[i].Enabled {
+		if g.Connections[i].Enabled == true {
 			count++
 		}
 	}
@@ -199,7 +199,7 @@ func (g *Genome) WeightVector() []float64 {
 	sort.Slice(ordered, func(i, j int) bool { return ordered[i].Innovation < ordered[j].Innovation })
 	weights := make([]float64, 0, len(ordered))
 	for i := range ordered {
-		if ordered[i].Enabled {
+		if ordered[i].Enabled == true {
 			weights = append(weights, ordered[i].Weight)
 		}
 	}

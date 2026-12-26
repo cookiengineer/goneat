@@ -19,10 +19,10 @@ func AddLink(genome *Genome, tracker *InnovationTracker, options Options, rng *r
 			if target.Type == NodeInput || target.Type == NodeBias {
 				continue
 			}
-			if source.ID == target.ID || genome.HasConnection(source.ID, target.ID) {
+			if source.ID == target.ID || genome.HasConnection(source.ID, target.ID) == true {
 				continue
 			}
-			if reaches(genome, target.ID, source.ID) {
+			if reaches(genome, target.ID, source.ID) == true {
 				continue
 			}
 			candidates = append(candidates, candidate{in: source.ID, out: target.ID})

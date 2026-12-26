@@ -7,6 +7,24 @@ import "fmt"
 import "math"
 import "sort"
 
+// Population owns a set of genomes, their species, the innovation tracker and
+// the random source. All stochastic decisions flow through its RNG, so a
+// serialized population resumes deterministically.
+type Population struct {
+	options Options
+
+	genomes       []*Genome
+	species       []*Species
+	tracker       *InnovationTracker
+	rng           *random.Rand
+	phases        *phaseController
+	generation    int
+	nextGenomeID  int
+	nextSpeciesID int
+	bestEver      *Genome
+	evaluations   int
+}
+
 // MarshalJSON serializes the population, including RNG and innovation state,
 // so it can be resumed exactly.
 func (p *Population) MarshalJSON() ([]byte, error) {
@@ -49,56 +67,40 @@ func (p *Population) MarshalJSON() ([]byte, error) {
 		return json.Marshal(state)
 
 	} else {
-		return nil, fmt.Errorf("Population.MarshalJSON: marshal rng: %s", err.Error())
+		return nil, fmt.Errorf("Population.MarshalJSON: Marshal rng: %s", err.Error())
 	}
 
-}
-
-// Population owns a set of genomes, their species, the innovation tracker and
-// the random source. All stochastic decisions flow through its RNG, so a
-// serialized population resumes deterministically.
-type Population struct {
-	options Options
-
-	genomes       []*Genome
-	species       []*Species
-	tracker       *InnovationTracker
-	rng           *random.Rand
-	phases        *phaseController
-	generation    int
-	nextGenomeID  int
-	nextSpeciesID int
-	bestEver      *Genome
-	evaluations   int
 }
 
 // NewPopulation creates an initial population from the options.
 func NewPopulation(options Options) (*Population, error) {
 
-	if err := options.Validate(); err != nil {
+	if err := options.Validate(); err == nil {
+
+		population := &Population{
+			options:       options,
+			tracker:       NewInnovationTracker(options.InputCount, options.OutputCount),
+			rng:           random.New(options.Seed),
+			phases:        newPhaseController(options.Phases),
+			nextGenomeID:  1,
+			nextSpeciesID: 1,
+		}
+
+		for i := 0; i < options.PopulationSize; i++ {
+
+			genome := NewSeededGenome(options, population.tracker, population.rng)
+			genome.ID = population.takeGenomeID()
+			genome.Generation = 0
+			population.genomes = append(population.genomes, genome)
+
+		}
+		population.bestEver = population.genomes[0].Clone()
+		population.bestEver.Fitness = math.Inf(-1)
+		return population, nil
+
+	} else {
 		return nil, err
 	}
-
-	population := &Population{
-		options:       options,
-		tracker:       NewInnovationTracker(options.InputCount, options.OutputCount),
-		rng:           random.New(options.Seed),
-		phases:        newPhaseController(options.Phases),
-		nextGenomeID:  1,
-		nextSpeciesID: 1,
-	}
-
-	for i := 0; i < options.PopulationSize; i++ {
-
-		genome := NewSeededGenome(options, population.tracker, population.rng)
-		genome.ID = population.takeGenomeID()
-		genome.Generation = 0
-		population.genomes = append(population.genomes, genome)
-
-	}
-	population.bestEver = population.genomes[0].Clone()
-	population.bestEver.Fitness = math.Inf(-1)
-	return population, nil
 
 }
 
@@ -106,73 +108,81 @@ func NewPopulation(options Options) (*Population, error) {
 func (p *Population) UnmarshalJSON(data []byte) error {
 
 	var state populationState
-	if err := json.Unmarshal(data, &state); err != nil {
-		return fmt.Errorf("Population.UnmarshalJSON: unmarshal state: %s", err.Error())
-	}
-	if state.Format != populationFormat {
-		return fmt.Errorf("Population.UnmarshalJSON: unexpected population format %q", state.Format)
-	}
-	if state.Version != populationVersion {
-		return fmt.Errorf("Population.UnmarshalJSON: unsupported population version %d", state.Version)
-	}
-	if err := state.Options.Validate(); err != nil {
-		return err
-	}
+	if err := json.Unmarshal(data, &state); err == nil {
 
-	p.options = state.Options
-	p.generation = state.Generation
-	p.nextGenomeID = state.NextGenomeID
-	p.nextSpeciesID = state.NextSpeciesID
-	p.evaluations = state.Evaluations
-	p.phases = newPhaseController(state.Options.Phases)
-	if state.Phase != nil {
-		p.phases.UnmarshalState(*state.Phase)
-	}
-	p.tracker = NewInnovationTracker(state.Options.InputCount, state.Options.OutputCount)
-	p.tracker.UnmarshalState(state.Tracker)
+		if state.Format == populationFormat {
 
-	p.rng = random.New(0)
-	if len(state.RNG) > 0 {
-		if err := json.Unmarshal(state.RNG, p.rng); err != nil {
-			return fmt.Errorf("Population.UnmarshalJSON: unmarshal rng: %s", err.Error())
-		}
-	}
+			if state.Version == populationVersion {
 
-	p.genomes = state.Genomes
-	by_id := make(map[int]*Genome, len(p.genomes))
-	for _, genome := range p.genomes {
-		by_id[genome.ID] = genome
-	}
+				if err := state.Options.Validate(); err == nil {
 
-	p.bestEver = state.BestEver
-	if p.bestEver == nil && len(p.genomes) > 0 {
+					p.options = state.Options
+					p.generation = state.Generation
+					p.nextGenomeID = state.NextGenomeID
+					p.nextSpeciesID = state.NextSpeciesID
+					p.evaluations = state.Evaluations
+					p.phases = newPhaseController(state.Options.Phases)
+					if state.Phase != nil {
+						p.phases.UnmarshalState(*state.Phase)
+					}
+					p.tracker = NewInnovationTracker(state.Options.InputCount, state.Options.OutputCount)
+					p.tracker.UnmarshalState(state.Tracker)
 
-		p.bestEver = p.genomes[0].Clone()
-		p.bestEver.Fitness = 0
+					p.rng = random.New(0)
+					if len(state.RNG) > 0 {
+						if err := json.Unmarshal(state.RNG, p.rng); err != nil {
+							return fmt.Errorf("Population.UnmarshalJSON: Unmarshal rng: %s", err.Error())
+						}
+					}
 
-	}
+					p.genomes = state.Genomes
+					by_id := make(map[int]*Genome, len(p.genomes))
+					for _, genome := range p.genomes {
+						by_id[genome.ID] = genome
+					}
 
-	p.species = p.species[:0]
-	for _, entry := range state.Species {
+					p.bestEver = state.BestEver
+					if p.bestEver == nil && len(p.genomes) > 0 {
 
-		species := &Species{
-			ID:             entry.ID,
-			BestFitness:    entry.BestFitness,
-			AverageFitness: entry.AverageFitness,
-			Staleness:      entry.Staleness,
-		}
-		if representative, ok := by_id[entry.RepresentativeID]; ok == true {
-			species.Representative = representative
-		}
-		for _, member_id := range entry.MemberIDs {
-			if member, ok := by_id[member_id]; ok == true {
-				species.Members = append(species.Members, member)
+						p.bestEver = p.genomes[0].Clone()
+						p.bestEver.Fitness = 0
+
+					}
+
+					p.species = p.species[:0]
+					for _, entry := range state.Species {
+
+						species := &Species{
+							ID:             entry.ID,
+							BestFitness:    entry.BestFitness,
+							AverageFitness: entry.AverageFitness,
+							Staleness:      entry.Staleness,
+						}
+						if representative, ok := by_id[entry.RepresentativeID]; ok == true {
+							species.Representative = representative
+						}
+						for _, member_id := range entry.MemberIDs {
+							if member, ok := by_id[member_id]; ok == true {
+								species.Members = append(species.Members, member)
+							}
+						}
+						p.species = append(p.species, species)
+
+					}
+					return nil
+
+				} else {
+					return err
+				}
+			} else {
+				return fmt.Errorf("Population.UnmarshalJSON: Unsupported population version %d", state.Version)
 			}
+		} else {
+			return fmt.Errorf("Population.UnmarshalJSON: Unexpected population format %q", state.Format)
 		}
-		p.species = append(p.species, species)
-
+	} else {
+		return fmt.Errorf("Population.UnmarshalJSON: Unmarshal state: %s", err.Error())
 	}
-	return nil
 
 }
 
@@ -216,82 +226,86 @@ func (p *Population) Tracker() *InnovationTracker { return p.tracker }
 // BestGenome returns a copy of the fittest genome seen so far.
 func (p *Population) BestGenome() *Genome {
 
-	if p.bestEver == nil {
+	if p.bestEver != nil {
+
+		return p.bestEver.Clone()
+	} else {
 		return nil
 	}
-	return p.bestEver.Clone()
 
 }
 
 // Epoch evaluates every genome, speciates, and produces the next generation.
 func (p *Population) Epoch(evaluator Evaluator, observer Observer) (GenerationStats, error) {
 
-	if evaluator == nil {
-		return GenerationStats{}, errors.New("Population.Epoch: evaluator is nil")
-	}
+	if evaluator != nil {
 
-	// NOTE: Evaluation must finish before speciation so every genome carries
-	// the fitness used for species statistics and offspring allocation.
-	best_fitness := math.Inf(-1)
-	total_fitness := 0.0
-	var champion *Genome
-	for _, genome := range p.genomes {
+		// NOTE: Evaluation must finish before speciation so every genome carries
+		// the fitness used for species statistics and offspring allocation.
+		best_fitness := math.Inf(-1)
+		total_fitness := 0.0
+		var champion *Genome
+		for _, genome := range p.genomes {
 
-		fitness, err := evaluator.Evaluate(genome)
-		if err == nil {
+			fitness, err := evaluator.Evaluate(genome)
+			if err == nil {
 
-			genome.Fitness = fitness
-			p.evaluations++
-			total_fitness += fitness
-			if fitness > best_fitness {
+				genome.Fitness = fitness
+				p.evaluations++
+				total_fitness += fitness
+				if fitness > best_fitness {
 
-				best_fitness = fitness
-				champion = genome
+					best_fitness = fitness
+					champion = genome
 
+				}
+				if genome.Fitness > p.bestEver.Fitness {
+					p.bestEver = genome.Clone()
+				}
+
+			} else {
+				return GenerationStats{}, err
 			}
-			if genome.Fitness > p.bestEver.Fitness {
-				p.bestEver = genome.Clone()
+
+		}
+
+		average_fitness := total_fitness / float64(len(p.genomes))
+
+		// NOTE: Speciation resets per-generation membership and refreshes the
+		// species fitness statistics.
+		p.speciate()
+		p.updateSpeciesStatistics()
+
+		// NOTE: The species count is steered before allocation so the offspring
+		// budget sees the adjusted compatibility threshold.
+		p.adjustCompatibilityThreshold()
+		if err := p.reproduce(); err == nil {
+
+			p.generation++
+			p.phases.observe(best_fitness)
+
+			stats := GenerationStats{
+				Generation:       p.generation,
+				SpeciesCount:     len(p.species),
+				PopulationSize:   len(p.genomes),
+				BestFitness:      best_fitness,
+				AverageFitness:   average_fitness,
+				TotalEvaluations: p.evaluations,
 			}
+			if champion != nil {
+				stats.ChampionID = champion.ID
+			}
+			if observer != nil {
+				observer.GenerationEvaluated(stats)
+			}
+			return stats, nil
 
 		} else {
 			return GenerationStats{}, err
 		}
 
-	}
-
-	average_fitness := total_fitness / float64(len(p.genomes))
-
-	// NOTE: Speciation resets per-generation membership and refreshes the
-	// species fitness statistics.
-	p.speciate()
-	p.updateSpeciesStatistics()
-
-	// NOTE: The species count is steered before allocation so the offspring
-	// budget sees the adjusted compatibility threshold.
-	p.adjustCompatibilityThreshold()
-	if err := p.reproduce(); err == nil {
-
-		p.generation++
-		p.phases.observe(best_fitness)
-
-		stats := GenerationStats{
-			Generation:       p.generation,
-			SpeciesCount:     len(p.species),
-			PopulationSize:   len(p.genomes),
-			BestFitness:      best_fitness,
-			AverageFitness:   average_fitness,
-			TotalEvaluations: p.evaluations,
-		}
-		if champion != nil {
-			stats.ChampionID = champion.ID
-		}
-		if observer != nil {
-			observer.GenerationEvaluated(stats)
-		}
-		return stats, nil
-
 	} else {
-		return GenerationStats{}, err
+		return GenerationStats{}, errors.New("Population.Epoch: evaluator is nil")
 	}
 
 }
@@ -304,14 +318,19 @@ func (p *Population) Encode() ([]byte, error) {
 // ParsePopulation restores a population from a JSON snapshot.
 func ParsePopulation(data []byte) (*Population, error) {
 
-	if len(data) == 0 {
+	if len(data) != 0 {
+
+		population := &Population{}
+		if err := json.Unmarshal(data, population); err == nil {
+
+			return population, nil
+		} else {
+			return nil, fmt.Errorf("neat.ParsePopulation: Unmarshal snapshot: %s", err.Error())
+		}
+
+	} else {
 		return nil, errors.New("neat.ParsePopulation: empty population snapshot")
 	}
-	population := &Population{}
-	if err := json.Unmarshal(data, population); err != nil {
-		return nil, fmt.Errorf("neat.ParsePopulation: unmarshal snapshot: %s", err.Error())
-	}
-	return population, nil
 
 }
 
@@ -326,21 +345,24 @@ func (p *Population) speciate() {
 		is_placed := false
 		for _, species := range p.species {
 
-			if species.Representative == nil {
+			if species.Representative != nil {
+
+				distance := CompatibilityDistance(
+					genome, species.Representative,
+					p.options.CompatibilityExcessCoefficient,
+					p.options.CompatibilityDisjointCoefficient,
+					p.options.CompatibilityWeightCoefficient,
+				)
+				if distance < p.options.CompatibilityThreshold {
+
+					species.add(genome)
+					is_placed = true
+					break
+
+				}
+
+			} else {
 				continue
-			}
-			distance := CompatibilityDistance(
-				genome, species.Representative,
-				p.options.CompatibilityExcessCoefficient,
-				p.options.CompatibilityDisjointCoefficient,
-				p.options.CompatibilityWeightCoefficient,
-			)
-			if distance < p.options.CompatibilityThreshold {
-
-				species.add(genome)
-				is_placed = true
-				break
-
 			}
 
 		}
@@ -459,8 +481,10 @@ func (p *Population) reproduce() error {
 			}
 
 		} else {
+
 			species.Members = nil
 			species.Representative = nil
+
 		}
 
 	}
@@ -578,10 +602,12 @@ func (p *Population) allocateOffspring() {
 				leftover := remaining - assigned
 				sort.SliceStable(remainders, func(i, j int) bool {
 
-					if remainders[i].value == remainders[j].value {
+					if remainders[i].value != remainders[j].value {
+
+						return remainders[i].value > remainders[j].value
+					} else {
 						return remainders[i].species.ID < remainders[j].species.ID
 					}
-					return remainders[i].value > remainders[j].value
 
 				})
 				for i := 0; i < leftover; i++ {
@@ -615,11 +641,14 @@ func (p *Population) allocateOffspring() {
 						worst = species
 					}
 				}
-				if worst.OffspringCount == 0 {
+				if worst.OffspringCount != 0 {
+
+					worst.OffspringCount--
+					sum--
+
+				} else {
 					break
 				}
-				worst.OffspringCount--
-				sum--
 
 			} else {
 

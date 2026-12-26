@@ -26,12 +26,16 @@ func (p Phase) String() string {
 
 	case PhaseDefault:
 		return "default"
+
 	case PhasePrune:
 		return "prune"
+
 	case PhaseBackprop:
 		return "backprop"
+
 	case PhaseHybrid:
 		return "hybrid"
+
 	default:
 		return "unknown"
 

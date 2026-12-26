@@ -13,6 +13,7 @@ func MutateWeights(genome *Genome, options Options, rng *random.Rand) {
 
 		case roll < options.WeightResetRate:
 			genome.Connections[index].Weight = rng.NormFloat64() * options.InitialWeightStdDev
+
 		case roll < options.WeightResetRate+options.WeightPerturbRate:
 			genome.Connections[index].Weight += rng.NormFloat64() * options.WeightPerturbPower
 

@@ -12,6 +12,27 @@ type phaseController struct {
 	stalls      int
 }
 
+func newPhaseController(options PhaseOptions) *phaseController {
+
+	var schedule []Phase
+	if options.Enabled == true {
+
+		schedule = options.Schedule
+		if len(schedule) == 0 {
+			schedule = []Phase{PhaseDefault, PhasePrune}
+		}
+
+	} else {
+		schedule = []Phase{options.Mode}
+	}
+	return &phaseController{
+		schedule:   append([]Phase(nil), schedule...),
+		duration:   options.Duration,
+		stallLimit: options.StallLimit,
+	}
+
+}
+
 // MarshalState captures the dynamic progress through the schedule.
 func (c *phaseController) MarshalState() *phaseState {
 	return &phaseState{
@@ -25,16 +46,20 @@ func (c *phaseController) MarshalState() *phaseState {
 
 // UnmarshalState restores dynamic schedule progress captured in a snapshot.
 func (c *phaseController) UnmarshalState(state phaseState) {
+
 	if len(c.schedule) > 0 {
+
 		c.index = state.Index % len(c.schedule)
 		if c.index < 0 {
 			c.index += len(c.schedule)
 		}
+
 	}
 	c.elapsed = state.Elapsed
 	c.bestFitness = state.BestFitness
 	c.haveBest = state.HaveBest
 	c.stalls = state.Stalls
+
 }
 
 // current returns the active phase.

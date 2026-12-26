@@ -20,12 +20,16 @@ func (t NodeType) String() string {
 
 	case NodeInput:
 		return "input"
+
 	case NodeBias:
 		return "bias"
+
 	case NodeHidden:
 		return "hidden"
+
 	case NodeOutput:
 		return "output"
+
 	default:
 		return "unknown"
 
@@ -44,12 +48,16 @@ func (t *NodeType) UnmarshalText(text []byte) error {
 
 	case "input":
 		*t = NodeInput
+
 	case "bias":
 		*t = NodeBias
+
 	case "hidden":
 		*t = NodeHidden
+
 	case "output":
 		*t = NodeOutput
+
 	default:
 		return &UnknownNodeTypeError{Name: string(text)}
 

@@ -10,6 +10,7 @@ func AddNode(genome *Genome, tracker *InnovationTracker, options Options, rng *r
 
 	var enabled []int
 	for index := range genome.Connections {
+
 		if genome.Connections[index].Enabled != true {
 			continue
 		}
@@ -18,6 +19,7 @@ func AddNode(genome *Genome, tracker *InnovationTracker, options Options, rng *r
 			continue
 		}
 		enabled = append(enabled, index)
+
 	}
 	if len(enabled) > 0 {
 

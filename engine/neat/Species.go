@@ -1,5 +1,6 @@
 package neat
 
+import "math"
 import "sort"
 
 // Species groups genomes that are structurally similar. Grouping protects
@@ -53,4 +54,12 @@ func (s *Species) sortByFitness() {
 	sort.SliceStable(s.Members, func(i, j int) bool {
 		return s.Members[i].Fitness > s.Members[j].Fitness
 	})
+}
+
+func newSpecies(id int, representative *Genome) *Species {
+	return &Species{
+		ID:             id,
+		Representative: representative,
+		BestFitness:    math.Inf(-1),
+	}
 }

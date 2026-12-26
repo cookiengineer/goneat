@@ -67,7 +67,7 @@ func ParseActivation(name string) (ActivationType, error) {
 	if kind, ok := activationByName[strings.ToLower(strings.TrimSpace(name))]; ok == true {
 		return kind, nil
 	} else {
-		return ActivationLinear, fmt.Errorf("neat.ParseActivation: unknown activation %q", name)
+		return ActivationLinear, fmt.Errorf("neat.ParseActivation: Unknown activation %q", name)
 	}
 
 }
@@ -79,22 +79,29 @@ func (a ActivationType) Apply(x float64) float64 {
 
 	case ActivationSigmoid:
 		return 1 / (1 + math.Exp(-x))
+
 	case ActivationTanh:
 		return math.Tanh(x)
+
 	case ActivationReLU:
 		if x > 0 {
 			return x
 		} else {
 			return 0
 		}
+
 	case ActivationGaussian:
 		return math.Exp(-x * x)
+
 	case ActivationSin:
 		return math.Sin(x)
+
 	case ActivationCos:
 		return math.Cos(x)
+
 	case ActivationAbs:
 		return math.Abs(x)
+
 	default:
 		return x
 
@@ -110,21 +117,27 @@ func (a ActivationType) Derivative(x float64) float64 {
 	case ActivationSigmoid:
 		sigmoid := 1 / (1 + math.Exp(-x))
 		return sigmoid * (1 - sigmoid)
+
 	case ActivationTanh:
 		tanh := math.Tanh(x)
 		return 1 - tanh*tanh
+
 	case ActivationReLU:
 		if x > 0 {
 			return 1
 		} else {
 			return 0
 		}
+
 	case ActivationGaussian:
 		return -2 * x * math.Exp(-x*x)
+
 	case ActivationSin:
 		return math.Cos(x)
+
 	case ActivationCos:
 		return -math.Sin(x)
+
 	case ActivationAbs:
 		if x > 0 {
 			return 1
@@ -133,8 +146,10 @@ func (a ActivationType) Derivative(x float64) float64 {
 		} else {
 			return 0
 		}
+
 	case ActivationLinear:
 		return 1
+
 	default:
 		return 0
 
