@@ -47,6 +47,7 @@ func newSignalLayout(options Options) SignalLayout {
 	}
 
 	if options.TemporalLinks == true {
+
 		write_key := 0
 		write_strength := width
 		erase_vector := write_strength + 1
@@ -71,9 +72,11 @@ func newSignalLayout(options Options) SignalLayout {
 			FreeGates:     free_gates,
 			Count:         free_gates + heads,
 		}
+
 	}
 
 	if write_heads > 1 {
+
 		alloc := 0
 		free := alloc + write_heads
 		write_gate := free + heads
@@ -96,6 +99,7 @@ func newSignalLayout(options Options) SignalLayout {
 			FreeGates:     free,
 			Count:         read_strengths + heads,
 		}
+
 	}
 
 	write_key := 0

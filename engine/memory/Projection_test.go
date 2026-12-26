@@ -36,6 +36,7 @@ func checkProjectorGradients(t *testing.T, layer_norm bool) {
 	const tolerance = 2e-5
 
 	for i := range projector.Weights {
+
 		original := projector.Weights[i]
 		projector.Weights[i] = original + epsilon
 		high := projectorLoss(projector, latent, targets)
@@ -46,8 +47,10 @@ func checkProjectorGradients(t *testing.T, layer_norm bool) {
 		if almostEqual(projector.WeightGradients()[i], numeric, tolerance) != true {
 			t.Fatalf("layernorm=%v weight %d: analytic %v numeric %v", layer_norm, i, projector.WeightGradients()[i], numeric)
 		}
+
 	}
 	for i := range projector.Bias {
+
 		original := projector.Bias[i]
 		projector.Bias[i] = original + epsilon
 		high := projectorLoss(projector, latent, targets)
@@ -58,9 +61,12 @@ func checkProjectorGradients(t *testing.T, layer_norm bool) {
 		if almostEqual(projector.BiasGradients()[i], numeric, tolerance) != true {
 			t.Fatalf("layernorm=%v bias %d: analytic %v numeric %v", layer_norm, i, projector.BiasGradients()[i], numeric)
 		}
+
 	}
 	if layer_norm == true {
+
 		for i := range projector.Scale {
+
 			original := projector.Scale[i]
 			projector.Scale[i] = original + epsilon
 			high := projectorLoss(projector, latent, targets)
@@ -71,8 +77,10 @@ func checkProjectorGradients(t *testing.T, layer_norm bool) {
 			if almostEqual(projector.ScaleGradients()[i], numeric, tolerance) != true {
 				t.Fatalf("scale %d: analytic %v numeric %v", i, projector.ScaleGradients()[i], numeric)
 			}
+
 		}
 		for i := range projector.Beta {
+
 			original := projector.Beta[i]
 			projector.Beta[i] = original + epsilon
 			high := projectorLoss(projector, latent, targets)
@@ -83,9 +91,12 @@ func checkProjectorGradients(t *testing.T, layer_norm bool) {
 			if almostEqual(projector.BetaGradients()[i], numeric, tolerance) != true {
 				t.Fatalf("beta %d: analytic %v numeric %v", i, projector.BetaGradients()[i], numeric)
 			}
+
 		}
+
 	}
 	for i := range latent {
+
 		original := latent[i]
 		latent[i] = original + epsilon
 		high := projectorLoss(projector, latent, targets)
@@ -96,13 +107,16 @@ func checkProjectorGradients(t *testing.T, layer_norm bool) {
 		if almostEqual(dLatent[i], numeric, tolerance) != true {
 			t.Fatalf("layernorm=%v latent %d: analytic %v numeric %v", layer_norm, i, dLatent[i], numeric)
 		}
+
 	}
 
 }
 
 func TestProjectorGradients(t *testing.T) {
+
 	checkProjectorGradients(t, false)
 	checkProjectorGradients(t, true)
+
 }
 
 func TestProjectorLayerNormNormalizes(t *testing.T) {
@@ -126,8 +140,10 @@ func TestProjectorLayerNormNormalizes(t *testing.T) {
 	mean /= float64(len(signals))
 	variance := 0.0
 	for _, value := range signals {
+
 		diff := value - mean
 		variance += diff * diff
+
 	}
 	variance /= float64(len(signals))
 	if almostEqual(mean, 0, 1e-6) != true {
@@ -136,6 +152,7 @@ func TestProjectorLayerNormNormalizes(t *testing.T) {
 	if almostEqual(variance, 1, 1e-4) != true {
 		t.Fatalf("normalized variance=%v", variance)
 	}
+
 }
 
 func TestProjectorValidationAndClone(t *testing.T) {

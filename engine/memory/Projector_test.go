@@ -61,6 +61,7 @@ func TestDNCLinkMatrixAndPrecedenceUpdate(t *testing.T) {
 	readout := make([]float64, unit.ReadoutSize())
 
 	write := func(value float64) {
+
 		signals := rawSignals(layout)
 		signals[layout.WriteKey] = 1
 		signals[layout.WriteStrength] = 0
@@ -71,6 +72,7 @@ func TestDNCLinkMatrixAndPrecedenceUpdate(t *testing.T) {
 		if err := unit.Step(&state, signals, readout); err != nil {
 			t.Fatalf("write: %v", err)
 		}
+
 	}
 	write(1)
 	write(2)
@@ -104,6 +106,7 @@ func TestDNCReadModes(t *testing.T) {
 	layout := unit.Layout()
 
 	runMode := func(modes [3]float64, memory []float64, key float64) []float64 {
+
 		state := State{
 			Memory:         append([]float64(nil), memory...),
 			Usage:          []float64{0, 0},
@@ -125,6 +128,7 @@ func TestDNCReadModes(t *testing.T) {
 			t.Fatalf("Step: %v", err)
 		}
 		return readout
+
 	}
 
 	forward := runMode([3]float64{-100, -100, 100}, []float64{10, 20}, 1)

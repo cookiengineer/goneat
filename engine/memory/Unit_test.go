@@ -100,6 +100,7 @@ func TestStepBackwardGradients(t *testing.T) {
 		const tolerance = 5e-5
 
 		for i := range signals {
+
 			perturbed := append([]float64(nil), signals...)
 			perturbed[i] += epsilon
 			high_state := state.Clone()
@@ -121,11 +122,14 @@ func TestStepBackwardGradients(t *testing.T) {
 			if almostEqual(dSignals[i], numeric, tolerance) != true {
 				t.Fatalf("floor=%v signal %d: analytic %v numeric %v", floor, i, dSignals[i], numeric)
 			}
+
 		}
 
 		checkStateGradients := func(name string, base []float64, analytic []float64, rebuild func([]float64) State) {
+
 			t.Helper()
 			for i := range base {
+
 				values := append([]float64(nil), base...)
 				values[i] += epsilon
 				high_state := rebuild(values)
@@ -147,28 +151,38 @@ func TestStepBackwardGradients(t *testing.T) {
 				if almostEqual(analytic[i], numeric, tolerance) != true {
 					t.Fatalf("floor=%v %s[%d]: analytic %v numeric %v", floor, name, i, analytic[i], numeric)
 				}
+
 			}
+
 		}
 
 		checkStateGradients("memory", state.Memory, dPrev.Memory, func(values []float64) State {
+
 			s := state.Clone()
 			s.Memory = append([]float64(nil), values...)
 			return s
+
 		})
 		checkStateGradients("usage", state.Usage, dPrev.Usage, func(values []float64) State {
+
 			s := state.Clone()
 			s.Usage = append([]float64(nil), values...)
 			return s
+
 		})
 		checkStateGradients("write", state.WriteWeighting, dPrev.WriteWeighting, func(values []float64) State {
+
 			s := state.Clone()
 			s.WriteWeighting = append([]float64(nil), values...)
 			return s
+
 		})
 		checkStateGradients("read", state.ReadWeighting, dPrev.ReadWeighting, func(values []float64) State {
+
 			s := state.Clone()
 			s.ReadWeighting = append([]float64(nil), values...)
 			return s
+
 		})
 
 	}

@@ -13,12 +13,14 @@ func defaultOptions() Options {
 }
 
 func testUnit(t *testing.T, options Options) (*Unit, State) {
+
 	t.Helper()
 	unit, err := New(options)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
 	return unit, unit.NewState()
+
 }
 
 func rawSignals(layout SignalLayout) []float64 {
@@ -26,21 +28,27 @@ func rawSignals(layout SignalLayout) []float64 {
 }
 
 func setWrite(signals []float64, layout SignalLayout, width int, key, vector []float64, erase, gate, alloc float64) {
+
 	for i := 0; i < width; i++ {
+
 		signals[layout.WriteKey+i] = key[i]
 		signals[layout.WriteVector+i] = vector[i]
 		signals[layout.EraseVector+i] = erase
+
 	}
 	signals[layout.WriteStrength] = 0
 	signals[layout.AllocGate] = alloc
 	signals[layout.WriteGate] = gate
+
 }
 
 func setReadHead(signals []float64, layout SignalLayout, width, head int, key []float64, strength float64) {
+
 	for i := 0; i < width; i++ {
 		signals[layout.ReadKeys+head*width+i] = key[i]
 	}
 	signals[layout.ReadStrengths+head] = strength
+
 }
 
 func TestOptionsValidation(t *testing.T) {
@@ -111,6 +119,7 @@ func TestADNCInitialization(t *testing.T) {
 func TestMagnitudeFloorSuppressesSpillover(t *testing.T) {
 
 	build := func(floor float64) []float64 {
+
 		options := Options{MemoryLength: 4, MemoryWidth: 2, ReadHeads: 1, Seed: 5, MagnitudeFloor: floor}
 		unit, state := testUnit(t, options)
 		layout := unit.Layout()
@@ -122,6 +131,7 @@ func TestMagnitudeFloorSuppressesSpillover(t *testing.T) {
 			t.Fatalf("Step: %v", err)
 		}
 		return readout
+
 	}
 
 	strict := build(0)
@@ -214,10 +224,12 @@ func TestEraseAndOverwrite(t *testing.T) {
 	}
 	found := false
 	for slot := 0; slot < 4; slot++ {
+
 		row := state.Memory[slot*2 : (slot+1)*2]
 		if almostEqual(row[0], 0, 1e-3) == true && almostEqual(row[1], 1, 1e-3) == true {
 			found = true
 		}
+
 	}
 	if found != true {
 		t.Fatalf("expected overwrite into an unused slot, got memory %v", state.Memory)
@@ -298,11 +310,14 @@ func TestLongHorizonStability(t *testing.T) {
 	rng := uint64(12345)
 
 	next := func() float64 {
+
 		rng = rng*6364136223846793005 + 1442695040888963407
 		return float64(int64(rng>>11)%2001-1000) / 1000
+
 	}
 
 	for step := 0; step < 1000; step++ {
+
 		signals := rawSignals(layout)
 		for i := range signals {
 			signals[i] = next() * 5
@@ -326,18 +341,23 @@ func TestLongHorizonStability(t *testing.T) {
 			}
 		}
 		for head := 0; head < options.ReadHeads; head++ {
+
 			sum := 0.0
 			for slot := 0; slot < options.MemoryLength; slot++ {
+
 				weight := state.ReadWeighting[head*options.MemoryLength+slot]
 				if weight < 0 || math.IsNaN(weight) {
 					t.Fatalf("step %d: invalid read weight %v", step, weight)
 				}
 				sum += weight
+
 			}
 			if almostEqual(sum, 1, 1e-9) != true {
 				t.Fatalf("step %d: read weight sum %v", step, sum)
 			}
+
 		}
+
 	}
 
 }
@@ -454,14 +474,18 @@ func TestMultiWriteLayoutAndWriteRead(t *testing.T) {
 
 	// Two write heads write [1,0] and [0,1] into separate allocated slots.
 	setMultiWrite := func(head int, key, vector []float64, erase, gate, alloc float64) {
+
 		signals[layout.AllocGate+head] = alloc
 		signals[layout.WriteGate+head] = gate
 		signals[layout.WriteStrength+head] = 0
 		for i := 0; i < 2; i++ {
+
 			signals[layout.WriteKey+head*2+i] = key[i]
 			signals[layout.WriteVector+head*2+i] = vector[i]
 			signals[layout.EraseVector+head*2+i] = erase
+
 		}
+
 	}
 	setMultiWrite(0, []float64{1, 0}, []float64{1, 0}, 100, 100, 100)
 	setMultiWrite(1, []float64{0, 1}, []float64{0, 1}, 100, 100, 100)
@@ -475,6 +499,7 @@ func TestMultiWriteLayoutAndWriteRead(t *testing.T) {
 	found_first := false
 	found_second := false
 	for slot := 0; slot < 4; slot++ {
+
 		row := state.Memory[slot*2 : (slot+1)*2]
 		if row[0] > 0.5 && row[1] < 0.2 {
 			found_first = true
@@ -482,6 +507,7 @@ func TestMultiWriteLayoutAndWriteRead(t *testing.T) {
 		if row[1] > 0.5 && row[0] < 0.2 {
 			found_second = true
 		}
+
 	}
 	if found_first != true || found_second != true {
 		t.Fatalf("multi-write memory=%v", state.Memory)

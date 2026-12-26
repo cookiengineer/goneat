@@ -2,15 +2,12 @@
 // CPPN and trained by backpropagating through the projection query graph.
 package cppn
 
-import (
-	"errors"
-	"fmt"
-
-	"github.com/cookiengineer/goneat/engine/backprop"
-	"github.com/cookiengineer/goneat/engine/hyperneat"
-	"github.com/cookiengineer/goneat/engine/memory"
-	"github.com/cookiengineer/goneat/engine/neat"
-)
+import "github.com/cookiengineer/goneat/engine/backprop"
+import "github.com/cookiengineer/goneat/engine/hyperneat"
+import "github.com/cookiengineer/goneat/engine/memory"
+import "github.com/cookiengineer/goneat/engine/neat"
+import "errors"
+import "fmt"
 
 // Projection generates memory projector weights from a CPPN. Coordinates map
 // the latent source index along X at Y=0 and the signal target index along X
@@ -28,41 +25,54 @@ type Projection struct {
 // NewProjection builds a projection whose dense weights are queried from a
 // CPPN. The returned value satisfies memory.Projection and
 // controller.TrainableProjection.
-func NewProjection(cppn *hyperneat.CPPN, inputCount, outputCount int, options memory.ProjectorOptions, scale float64, trainer *backprop.Trainer) (*Projection, error) {
+func NewProjection(cppn *hyperneat.CPPN, input_count, output_count int, options memory.ProjectorOptions, scale float64, trainer *backprop.Trainer) (*Projection, error) {
 
-	if cppn == nil {
+	if cppn != nil {
+
+		if input_count >= 1 && output_count >= 1 {
+
+			if scale == 0 {
+				scale = 1
+			}
+			projector, err := memory.NewProjector(input_count, output_count, options)
+			if err == nil {
+
+				network, err := neat.NewNetwork(cppn.Genome())
+				if err == nil {
+
+					if trainer == nil {
+						trainer = backprop.NewTrainer(backprop.NewSGD(0.05, 0.9), 4)
+					}
+					projection := &Projection{
+						CPPN:        cppn,
+						Projector:   projector,
+						Graph:       backprop.NewGraph(network),
+						Trainer:     trainer,
+						InputCount:  input_count,
+						OutputCount: output_count,
+						Scale:       scale,
+					}
+					if err := projection.Refresh(); err == nil {
+
+						return projection, nil
+					} else {
+						return nil, err
+					}
+
+				} else {
+					return nil, err
+				}
+
+			} else {
+				return nil, err
+			}
+
+		} else {
+			return nil, fmt.Errorf("memory.cppn.NewProjection: Invalid dimensions %d -> %d", input_count, output_count)
+		}
+	} else {
 		return nil, errors.New("memory.cppn.NewProjection: nil cppn")
 	}
-	if inputCount < 1 || outputCount < 1 {
-		return nil, fmt.Errorf("memory.cppn.NewProjection: invalid dimensions %d -> %d", inputCount, outputCount)
-	}
-	if scale == 0 {
-		scale = 1
-	}
-	projector, err := memory.NewProjector(inputCount, outputCount, options)
-	if err != nil {
-		return nil, err
-	}
-	network, err := neat.NewNetwork(cppn.Genome())
-	if err != nil {
-		return nil, err
-	}
-	if trainer == nil {
-		trainer = backprop.NewTrainer(backprop.NewSGD(0.05, 0.9), 4)
-	}
-	projection := &Projection{
-		CPPN:        cppn,
-		Projector:   projector,
-		Graph:       backprop.NewGraph(network),
-		Trainer:     trainer,
-		InputCount:  inputCount,
-		OutputCount: outputCount,
-		Scale:       scale,
-	}
-	if err := projection.Refresh(); err != nil {
-		return nil, err
-	}
-	return projection, nil
 
 }
 
@@ -80,34 +90,29 @@ func (p *Projection) Apply(latent []float64, signals []float64) error {
 // Backward implements memory.Projection by accumulating dense weight gradients
 // and latent gradients. Gradient chaining into the CPPN happens in
 // ApplyProjectionGradients.
-func (p *Projection) Backward(latent []float64, dSignals []float64, dLatent []float64) error {
-	return p.Projector.Backward(latent, dSignals, dLatent)
+func (p *Projection) Backward(latent []float64, d_signals []float64, d_latent []float64) error {
+	return p.Projector.Backward(latent, d_signals, d_latent)
 }
 
 // ZeroGradients clears both dense projector and CPPN query gradients.
 func (p *Projection) ZeroGradients() {
+
 	p.Projector.ZeroGradients()
 	p.Graph.ZeroGradients()
-}
-
-func normalizedIndex(index, count int) float64 {
-
-	if count <= 1 {
-		return 0
-	}
-	return -1 + 2*float64(index)/float64(count-1)
 
 }
 
 // Coordinates returns the CPPN input vector for one projector weight.
-func (p *Projection) Coordinates(sourceIndex, targetIndex int) []float64 {
+func (p *Projection) Coordinates(source_index, target_index int) []float64 {
 
-	source := hyperneat.Point{X: normalizedIndex(sourceIndex, p.InputCount), Y: 0}
-	target := hyperneat.Point{X: normalizedIndex(targetIndex, p.OutputCount), Y: 1}
-	if p.CPPN.InputCount() == hyperneat.CPPNInputs2D {
+	source := hyperneat.Point{X: normalizedIndex(source_index, p.InputCount), Y: 0}
+	target := hyperneat.Point{X: normalizedIndex(target_index, p.OutputCount), Y: 1}
+	if p.CPPN.InputCount() != hyperneat.CPPNInputs2D {
+
+		return []float64{source.X, source.Y, source.Z, target.X, target.Y, target.Z}
+	} else {
 		return []float64{source.X, source.Y, target.X, target.Y}
 	}
-	return []float64{source.X, source.Y, source.Z, target.X, target.Y, target.Z}
 
 }
 
@@ -116,16 +121,22 @@ func (p *Projection) Refresh() error {
 
 	for target := 0; target < p.OutputCount; target++ {
 		for source := 0; source < p.InputCount; source++ {
-			pointSource := hyperneat.Point{X: normalizedIndex(source, p.InputCount), Y: 0}
-			pointTarget := hyperneat.Point{X: normalizedIndex(target, p.OutputCount), Y: 1}
-			outputs, err := p.CPPN.Query(pointSource, pointTarget)
-			if err != nil {
+
+			point_source := hyperneat.Point{X: normalizedIndex(source, p.InputCount), Y: 0}
+			point_target := hyperneat.Point{X: normalizedIndex(target, p.OutputCount), Y: 1}
+			outputs, err := p.CPPN.Query(point_source, point_target)
+			if err == nil {
+
+				if len(outputs) >= 1 {
+
+					p.Projector.Weights[target*p.InputCount+source] = outputs[0] * p.Scale
+				} else {
+					return errors.New("memory.cppn.Projection.Refresh: cppn has no outputs")
+				}
+			} else {
 				return err
 			}
-			if len(outputs) < 1 {
-				return errors.New("memory.cppn.Projection.Refresh: cppn has no outputs")
-			}
-			p.Projector.Weights[target*p.InputCount+source] = outputs[0] * p.Scale
+
 		}
 	}
 	return nil
@@ -134,29 +145,39 @@ func (p *Projection) Refresh() error {
 
 // AccumulateWeightGradients chains dense weight gradients into CPPN output
 // gradients and accumulates them on Graph.
-func (p *Projection) AccumulateWeightGradients(weightGradients []float64) error {
+func (p *Projection) AccumulateWeightGradients(weight_gradients []float64) error {
 
-	if len(weightGradients) < len(p.Projector.Weights) {
-		return fmt.Errorf("memory.cppn.Projection: %d weight gradients for %d weights", len(weightGradients), len(p.Projector.Weights))
-	}
-	gradient := make([]float64, p.CPPN.OutputCount())
-	for target := 0; target < p.OutputCount; target++ {
-		for source := 0; source < p.InputCount; source++ {
-			weightGradient := weightGradients[target*p.InputCount+source]
-			if weightGradient == 0 {
-				continue
+	if len(weight_gradients) >= len(p.Projector.Weights) {
+
+		gradient := make([]float64, p.CPPN.OutputCount())
+		for target := 0; target < p.OutputCount; target++ {
+			for source := 0; source < p.InputCount; source++ {
+
+				weight_gradient := weight_gradients[target*p.InputCount+source]
+				if weight_gradient != 0 {
+
+					if _, err := p.Graph.Forward(p.Coordinates(source, target)); err == nil {
+
+						for i := range gradient {
+							gradient[i] = 0
+						}
+						gradient[0] = weight_gradient * p.Scale
+						p.Graph.AccumulateOutputGradient(gradient)
+
+					} else {
+						return err
+					}
+				} else {
+					continue
+				}
+
 			}
-			if _, err := p.Graph.Forward(p.Coordinates(source, target)); err != nil {
-				return err
-			}
-			for i := range gradient {
-				gradient[i] = 0
-			}
-			gradient[0] = weightGradient * p.Scale
-			p.Graph.AccumulateOutputGradient(gradient)
 		}
+		return nil
+
+	} else {
+		return fmt.Errorf("memory.cppn.Projection: %d weight gradients for %d weights", len(weight_gradients), len(p.Projector.Weights))
 	}
-	return nil
 
 }
 
@@ -165,10 +186,12 @@ func (p *Projection) AccumulateWeightGradients(weightGradients []float64) error 
 // optimizer and refreshes generated weights.
 func (p *Projection) ApplyProjectionGradients() error {
 
-	if err := p.AccumulateWeightGradients(p.Projector.WeightGradients()); err != nil {
+	if err := p.AccumulateWeightGradients(p.Projector.WeightGradients()); err == nil {
+
+		return p.ApplyGradients()
+	} else {
 		return err
 	}
-	return p.ApplyGradients()
 
 }
 
