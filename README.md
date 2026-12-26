@@ -70,30 +70,28 @@ can express as sensors and controls.
   network hot path currently uses scalar loops and map-backed storage).
 - `engine/random` contains a serializable PCG32 generator for reproducible runs.
 
-## Usage
+## Usage: Interactive Examples
+
+The `examples/` directory contains the human-facing browser demos.
+
+The interactive WebAssembly point-classifier example lives in `examples/point_classifier/`.
+See its [README](examples/point_classifier/README.md) for `make build` / `make serve` instructions.
+
+The [memory inspector demo](examples/memory_inspector/README.md) is another WebAssembly app: it trains a CPPN-projected NEAT memory controller, renders the controller and CPPN graphs, visualizes the memory matrix as a heatmap, and lets you read or write a clone of the learned final memory state directly.
+
+## Usage: End-to-End Scenarios
+
+The Go-side training scenarios and their regression tests live in `e2e-tests/`.
+They are part of the same module and run with the normal test suite:
 
 ```sh
-go get github.com/cookiengineer/goneat
-
-go run ./examples/xor;                  # evolve a NEAT solution to XOR
-go run ./examples/parabola;             # learn a curved decision boundary
-go run ./examples/pong;                 # evolve a paddle controller
-go run ./examples/hyperneat;            # ES-HyperNEAT shape detection
-go run ./examples/hyperneat_gradient;   # gradient training of substrate + CPPN
-go run ./examples/point_classifier;     # point classifier (host CLI fallback)
-go run ./examples/memory_delayed_recall;# NEAT controller with external memory
-go run ./examples/memory_context_rule;  # context-dependent memory decisions
-go run ./examples/memory_incident;      # synthetic EDR incident memory task
-go run ./examples/memory_hybrid;        # evolution + sequence BPTT hybrid
-go run ./examples/memory_cppn;          # CPPN-generated projection with BPTT
-go run ./examples/memory_qa;            # associative key-value recall benchmark
-go run ./examples/memory_ablation;      # evolution/BPTT/hybrid/CPPN ablations
+go test ./e2e-tests/...
+go run ./e2e-tests/xor
+go run ./e2e-tests/memory_ablation
 ```
 
-## Usage: Interactive Example
-
-The interactive WebAssembly point-classifier example lives in the `examples/point_classifier/`
-folder. See its [README](examples/point_classifier/README.md) for `make build` / `make serve` instructions.
+Reusable memory wiring, BPTT and CPPN projections live in public subpackages of
+`engine/memory`; see [docs/memory.md](docs/memory.md).
 
 ## Usage: Library
 
