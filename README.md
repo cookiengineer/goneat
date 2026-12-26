@@ -11,7 +11,10 @@ Due to HyperNEAT and NEAT only requiring one generic input matrix and a bias nod
 this can be freely combined with other sensors that normalized their output into
 vector space (from `-1.0` to `+1.0`).
 
-![Screenshot](examples/point_classifier/screenshot.png)
+|                                                                                                                     |                                                                                                           |
+|:-------------------------------------------------------------------------------------------------------------------:|:---------------------------------------------------------------------------------------------------------:|
+| ![GoNEAT Point Classifier](examples/point_classifier/screenshot.png)<br>**Point Classifier Example**                | ![GoNEAT Story Memory](examples/memory_babi/screenshot.png)<br>**Story Memory**                           |
+| ![GoNEAT Memory Inspector](examples/memory_inspector/screenshot-01.png)<br>**CPPN Memory Controller and Projector** | ![GoNEAT Memory Inspector](examples/memory_inspector/screenshot-02.png)<br>**Memory Inspector and Query** |
 
 ## Prerequisites
 
@@ -78,6 +81,8 @@ The interactive WebAssembly point-classifier example lives in `examples/point_cl
 See its [README](examples/point_classifier/README.md) for `make build` / `make serve` instructions.
 
 The [memory inspector demo](examples/memory_inspector/README.md) is another WebAssembly app: it trains a CPPN-projected NEAT memory controller, renders the controller and CPPN graphs, visualizes the memory matrix as a heatmap, and lets you read or write a clone of the learned final memory state directly.
+
+The [story memory demo](examples/memory_babi/README.md) is a mini bAbI-style QA app: type statements about Mary, John, or Alice and questions such as “Where is Mary?”, then inspect how each sentence changes the persistent memory unit and compare the model answer with the parsed story.
 
 ## Usage: End-to-End Scenarios
 

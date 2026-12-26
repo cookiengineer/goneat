@@ -2,14 +2,18 @@ GO ?= go
 PUBLIC_DIR := public
 WASM_OUT := $(PUBLIC_DIR)/memory_inspector.wasm
 WASM_EXEC := $(PUBLIC_DIR)/wasm_exec.js
+THEME_OUT := $(PUBLIC_DIR)/theme.css
 GO_SOURCES := $(shell find . -name '*.go' -not -name '*_test.go')
 
 .PHONY: build serve test clean
 
-build: $(WASM_OUT) $(WASM_EXEC)
+build: $(WASM_OUT) $(WASM_EXEC) $(THEME_OUT)
 
 $(WASM_OUT): $(GO_SOURCES)
 	GOOS=js GOARCH=wasm $(GO) build -o $@ .
+
+$(THEME_OUT): ../shared/theme.css
+	cp $< $@
 
 $(WASM_EXEC):
 	@GOROOT=$$($(GO) env GOROOT); \
@@ -29,4 +33,4 @@ test:
 	$(GO) test ./...
 
 clean:
-	rm -f $(WASM_OUT) $(WASM_EXEC)
+	rm -f $(WASM_OUT) $(WASM_EXEC) $(THEME_OUT)

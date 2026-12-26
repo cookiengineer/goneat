@@ -503,6 +503,8 @@ For the EDR decision-engine deployment profile:
 | `e2e-tests/memory_cppn` | CPPN-generated projection trained end-to-end with BPTT |
 | `examples/memory_inspector` | Interactive WebAssembly learned-memory inspector: CPPN/controller graphs, memory heatmap, direct read/write probes on a learned-state clone |
 | `e2e-tests/memory_inspector` | Native smoke harness and regression tests for the memory inspector demo |
+| `examples/memory_babi` | Interactive mini bAbI single-fact QA: typed statements/questions, sentence history, persistent memory heatmap and answer probabilities |
+| `e2e-tests/memory_babi` | Native checkpoint trainer/smoke harness and regression tests for the story-memory demo |
 | `e2e-tests/memory_qa` | Associative key-value recall with sequence BPTT |
 | `e2e-tests/memory_ablation` | Evolution/BPTT/hybrid/CPPN comparison across tasks |
 
@@ -556,5 +558,6 @@ go test ./engine/memory/... ./engine/backprop \
   ./e2e-tests/internal/memorytask ./e2e-tests/memory_delayed_recall \
   ./e2e-tests/memory_context_rule ./e2e-tests/memory_incident \
   ./e2e-tests/memory_hybrid ./e2e-tests/memory_cppn ./e2e-tests/memory_qa \
-  ./e2e-tests/memory_ablation ./e2e-tests/memory_inspector -count=1
+  ./e2e-tests/memory_ablation ./e2e-tests/memory_inspector \
+  ./e2e-tests/memory_babi -count=1
 ```

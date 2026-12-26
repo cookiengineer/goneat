@@ -36,7 +36,6 @@
   let api = null;
   let state = null;
   let busy = false;
-  let activeGraph = "controller";
   let selectedTick = null;
   let presets = [];
   let statusTimer = null;
@@ -55,11 +54,10 @@
     trainButton: document.getElementById("trainButton"),
     resetTrainingButton: document.getElementById("resetTrainingButton"),
     episodeList: document.getElementById("episodeList"),
-    graphTitle: document.getElementById("graphTitle"),
-    graphSummary: document.getElementById("graphSummary"),
-    networkGraph: document.getElementById("networkGraph"),
-    controllerTab: document.getElementById("controllerTab"),
-    cppnTab: document.getElementById("cppnTab"),
+    controllerGraphSummary: document.getElementById("controllerGraphSummary"),
+    cppnGraphSummary: document.getElementById("cppnGraphSummary"),
+    controllerGraph: document.getElementById("controllerGraph"),
+    cppnGraph: document.getElementById("cppnGraph"),
     tickToolbar: document.getElementById("tickToolbar"),
     traceButtons: document.getElementById("traceButtons"),
     replaySummary: document.getElementById("replaySummary"),
@@ -195,6 +193,15 @@
     return value || fallback;
   }
 
+  function cssRgb(name, fallback) {
+    const value = cssValue(name, "");
+    if (!value) return fallback;
+    const parts = value.split(",").map((part) => Number(part.trim()));
+    if (parts.length !== 3 || parts.some((part) => !Number.isFinite(part))) return fallback;
+    return parts;
+  }
+
+
   function svgElement(name, attributes = {}) {
     const node = document.createElementNS(SVG_NS, name);
     for (const [key, value] of Object.entries(attributes)) {
@@ -311,7 +318,7 @@
       button.textContent = `${step.tick} · ${shortRole}`;
       button.addEventListener("click", () => {
         selectedTick = step.tick;
-        renderGraph();
+        renderControllerGraph();
         renderTraceButtons();
       });
       el.traceButtons.append(button);
@@ -337,22 +344,22 @@
     return `${best} (${formatNumber(bestValue, 3)})`;
   }
 
-  function renderGraph() {
+  function renderControllerGraph() {
     if (!state) return;
-    const isCPPN = activeGraph === "cppn";
-    const graph = isCPPN ? state.cppn_graph : (state.trace[selectedTick]?.graph || state.graph);
-    el.graphTitle.textContent = isCPPN ? "CPPN projection" : "Evolved controller";
-    el.graphSummary.textContent = graph ? `${graph.node_count} nodes · ${graph.link_count} connections` : "- nodes · - connections";
-    el.controllerTab.classList.toggle("active", !isCPPN);
-    el.controllerTab.setAttribute("aria-selected", String(!isCPPN));
-    el.cppnTab.classList.toggle("active", isCPPN);
-    el.cppnTab.setAttribute("aria-selected", String(isCPPN));
-    el.tickToolbar.hidden = isCPPN;
-    drawNetworkGraph(graph || {});
+    const graph = state.trace[selectedTick]?.graph || state.graph || {};
+    el.controllerGraphSummary.textContent = graph.node_count !== undefined ? `${graph.node_count} nodes · ${graph.link_count} connections` : "- nodes · - connections";
+    drawNetworkGraph(el.controllerGraph, graph);
   }
 
-  function drawNetworkGraph(graph) {
-    const svg = el.networkGraph;
+  function renderGraphs() {
+    if (!state) return;
+    renderControllerGraph();
+    const cppn = state.cppn_graph || {};
+    el.cppnGraphSummary.textContent = cppn.node_count !== undefined ? `${cppn.node_count} nodes · ${cppn.link_count} connections` : "- nodes · - connections";
+    drawNetworkGraph(el.cppnGraph, cppn);
+  }
+
+  function drawNetworkGraph(svg, graph) {
     svg.replaceChildren();
     const nodes = graph.nodes || [];
     const connections = graph.connections || [];
@@ -539,12 +546,15 @@
   }
 
   function heatColor(value, maxAbs) {
+    const zero = cssRgb("--heat-zero", HEAT_ZERO);
+    const negative = cssRgb("--heat-negative", HEAT_NEGATIVE);
+    const positive = cssRgb("--heat-positive", HEAT_POSITIVE);
     if (!Number.isFinite(value) || maxAbs <= 0) {
-      return `rgb(${HEAT_ZERO.join(", ")})`;
+      return `rgb(${zero.join(", ")})`;
     }
     const t = Math.max(-1, Math.min(1, value / maxAbs));
-    if (t < 0) return interpolateColor(HEAT_ZERO, HEAT_NEGATIVE, Math.abs(t));
-    return interpolateColor(HEAT_ZERO, HEAT_POSITIVE, t);
+    if (t < 0) return interpolateColor(zero, negative, Math.abs(t));
+    return interpolateColor(zero, positive, t);
   }
 
   function setOf(list) {
@@ -927,7 +937,7 @@
     updateStats();
     renderTask();
     renderTraceButtons();
-    renderGraph();
+    renderGraphs();
     renderMemory();
     renderLastAction();
     populatePresets();
@@ -1029,14 +1039,6 @@
   }
 
   function bindEvents() {
-    el.controllerTab.addEventListener("click", () => {
-      activeGraph = "controller";
-      renderGraph();
-    });
-    el.cppnTab.addEventListener("click", () => {
-      activeGraph = "cppn";
-      renderGraph();
-    });
     el.trainButton.addEventListener("click", trainRemaining);
     el.resetTrainingButton.addEventListener("click", resetTraining);
     el.restoreButton.addEventListener("click", restoreInspector);
@@ -1053,7 +1055,7 @@
       const response = call("create", "");
       applyState(response.state);
       el.loading.classList.add("hidden");
-      renderGraph();
+      renderGraphs();
       await trainRemaining();
     } catch (error) {
       el.loading.textContent = `Initialization failed: ${error.message || String(error)}`;

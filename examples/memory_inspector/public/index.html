@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GoNEAT Memory Inspector</title>
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,67 +16,76 @@
     <span class="badge">CPPN projection · sequence BPTT</span>
   </header>
 
-  <main class="page">
-    <section class="top-grid">
-      <article class="panel task-panel">
-        <div class="panel-heading">
-          <div>
-            <h2>Learned task</h2>
-            <span class="muted">Associative write / query recall</span>
-          </div>
-          <span id="trainingBadge" class="badge neutral">untrained</span>
+  <main class="layout">
+    <section class="panel graph-panel controller-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Evolved controller</h2>
+          <span id="controllerGraphSummary" class="muted">- nodes · - connections</span>
         </div>
+      </div>
 
-        <p class="panel-copy">The controller observes two writes, an idle tick, and a query. It emits memory controls through a projector whose weights are queried from a CPPN. The task target is the sign of the value stored for the queried key.</p>
+      <div class="graph-wrap">
+        <svg id="controllerGraph" viewBox="0 0 820 660" role="img" aria-label="Evolved controller network graph"></svg>
+      </div>
 
-        <div id="taskPairs" class="task-pairs" aria-label="Keys and values in the learned episode"></div>
+      <div id="tickToolbar" class="tick-toolbar">
+        <span class="muted">Learned replay tick</span>
+        <div id="traceButtons" class="tick-buttons"></div>
+      </div>
+      <div id="replaySummary" class="replay-summary">
+        <span class="muted" id="replayRole">-</span>
+        <span class="muted" id="replayDetails">-</span>
+      </div>
+      <p class="hint">Node colors encode activation functions; circle size is topology, not value. Hover a node or edge for its exact activation or weight. The replay selects node values at that tick; the memory panel below always shows the inspector clone.</p>
+    </section>
 
-        <div class="stats-grid">
-          <div class="stat"><span>Accuracy</span><strong id="statAccuracy">-</strong></div>
-          <div class="stat"><span>Loss</span><strong id="statLoss">-</strong></div>
-          <div class="stat"><span>Epochs</span><strong id="statEpochs">-</strong></div>
-          <div class="stat"><span>Controller</span><strong id="statNetwork">-</strong></div>
-          <div class="stat"><span>CPPN</span><strong id="statCPPN">-</strong></div>
-          <div class="stat"><span>Memory</span><strong id="statMemory">-</strong></div>
+    <section class="panel graph-panel cppn-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>CPPN projector</h2>
+          <span id="cppnGraphSummary" class="muted">- nodes · - connections</span>
         </div>
+      </div>
 
-        <div class="actions">
-          <button id="trainButton" class="button primary" type="button">Train model</button>
-          <button id="resetTrainingButton" class="button ghost" type="button">Reset training</button>
-        </div>
+      <div class="graph-wrap">
+        <svg id="cppnGraph" viewBox="0 0 820 660" role="img" aria-label="CPPN projector graph"></svg>
+      </div>
 
-        <details class="episode-details">
-          <summary>Training set (8 write / query episodes)</summary>
-          <div id="episodeList" class="episode-list"></div>
-        </details>
-      </article>
+      <p class="hint">The CPPN generates the dense memory-signal projector weights from latent-to-signal coordinate pairs. Its graph is queried during inference but stays fixed for the current model.</p>
+    </section>
 
-      <article class="panel graph-panel">
-        <div class="panel-heading">
-          <div>
-            <h2 id="graphTitle">Evolved controller</h2>
-            <span id="graphSummary" class="muted">- nodes · - connections</span>
-          </div>
-          <div class="segmented" role="tablist" aria-label="Network graph">
-            <button id="controllerTab" class="segment active" type="button" role="tab" aria-selected="true" data-graph-tab="controller">Controller</button>
-            <button id="cppnTab" class="segment" type="button" role="tab" aria-selected="false" data-graph-tab="cppn">CPPN projector</button>
-          </div>
+    <section class="panel task-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Learned task</h2>
+          <span class="muted">Associative write / query recall</span>
         </div>
+        <span id="trainingBadge" class="badge neutral">untrained</span>
+      </div>
 
-        <div class="graph-wrap">
-          <svg id="networkGraph" viewBox="0 0 820 660" role="img" aria-label="Neural network graph"></svg>
-        </div>
+      <p class="panel-copy">The controller observes two writes, an idle tick, and a query. It emits memory controls through a projector whose weights are queried from a CPPN. The task target is the sign of the value stored for the queried key.</p>
 
-        <div id="tickToolbar" class="tick-toolbar">
-          <span class="muted">Learned replay tick</span>
-          <div id="traceButtons" class="tick-buttons"></div>
-        </div>
-        <div id="replaySummary" class="replay-summary">
-          <span class="muted" id="replayRole">-</span>
-          <span class="muted" id="replayDetails">-</span>
-        </div>
-        <p class="hint">Node colors encode activation functions; circle size is topology, not value. Hover a node or edge for its exact activation or weight. The replay selects node values at that tick; the memory panel below always shows the inspector clone.</p>
-      </article>
+      <div id="taskPairs" class="task-pairs" aria-label="Keys and values in the learned episode"></div>
+
+      <div class="stats-grid">
+        <div class="stat"><span>Accuracy</span><strong id="statAccuracy">-</strong></div>
+        <div class="stat"><span>Loss</span><strong id="statLoss">-</strong></div>
+        <div class="stat"><span>Epochs</span><strong id="statEpochs">-</strong></div>
+        <div class="stat"><span>Controller</span><strong id="statNetwork">-</strong></div>
+        <div class="stat"><span>CPPN</span><strong id="statCPPN">-</strong></div>
+        <div class="stat"><span>Memory</span><strong id="statMemory">-</strong></div>
+      </div>
+
+      <div class="actions">
+        <button id="trainButton" class="button primary" type="button">Train model</button>
+        <button id="resetTrainingButton" class="button ghost" type="button">Reset training</button>
+      </div>
+
+      <details class="episode-details">
+        <summary>Training set (8 write / query episodes)</summary>
+        <div id="episodeList" class="episode-list"></div>
+      </details>
     </section>
 
     <section class="panel memory-panel">
@@ -87,7 +97,7 @@
         <span id="memoryBadge" class="badge">learned baseline</span>
       </div>
 
-      <p class="panel-copy">The CBMU is content-addressed: Read and Write select slots through the unit's attention and allocation equations. The form below acts directly on an inspector clone of the learned final memory state. Reads leave memory cells untouched; writes can change cells and usage.</p>
+      <p class="panel-copy">The CBMU is content-addressed: Read and Write select slots through the unit's attention and allocation equations. The query panel below acts directly on an inspector clone of the learned final memory state.</p>
 
       <div class="inspector-grid">
         <div class="heatmap-column">
@@ -121,75 +131,80 @@
               <div id="readWeights" class="bars"></div>
             </div>
           </div>
-          <div id="lastAction" class="last-action" aria-live="polite"></div>
         </div>
       </div>
 
-      <form id="queryForm" class="query-form" autocomplete="off">
-        <div class="form-heading">
-          <div>
-            <h3>Direct memory query</h3>
-            <p class="hint">Enter a content key and value as comma-separated numbers in [-1, 1]. Strength is passed to the unit as a raw signal; the effective value is shown in the result.</p>
-          </div>
-          <label class="preset-label">Learned presets
-            <select id="presetSelect">
-              <option value="">Load from learned trace…</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="operation-picker" role="radiogroup" aria-label="Memory operation">
-          <label class="operation-option">
-            <input id="opRead" type="radio" name="operation" value="read" checked>
-            <span><strong>Read</strong><small>write gate closed</small></span>
-          </label>
-          <label class="operation-option">
-            <input id="opWrite" type="radio" name="operation" value="write">
-            <span><strong>Write</strong><small>write gate open</small></span>
-          </label>
-        </div>
-
-        <div class="form-grid">
-          <label class="field">
-            <span>Content key vector</span>
-            <input id="keyInput" type="text" value="1, 0, 0" spellcheck="false">
-          </label>
-
-          <label class="field write-only">
-            <span>Value vector</span>
-            <input id="valueInput" type="text" value="0.5, -0.25, 0.75" spellcheck="false">
-          </label>
-
-          <label class="field compact">
-            <span>Strength (raw signal)</span>
-            <input id="strengthInput" type="number" value="4" min="-10" max="20" step="0.1">
-          </label>
-
-          <label class="field compact write-only">
-            <span>Write addressing</span>
-            <select id="addressing">
-              <option value="allocate">Least-used slot</option>
-              <option value="content">Match content key</option>
-            </select>
-          </label>
-
-          <label class="check-field write-only">
-            <input id="overwrite" type="checkbox" checked>
-            <span>Erase before writing</span>
-          </label>
-        </div>
-
-        <div class="form-actions">
-          <button id="applyButton" class="button primary" type="submit">Read memory</button>
-          <button id="restoreButton" class="button ghost" type="button">Restore learned memory</button>
-          <span class="muted form-note">Manual changes never alter the trained model or its learned baseline.</span>
-        </div>
-      </form>
+      <div id="lastAction" class="last-action" aria-live="polite"></div>
     </section>
   </main>
 
+  <section class="panel controls-panel query-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Direct memory query</h2>
+        <span class="muted">Read and write the inspector clone using content keys and values</span>
+      </div>
+      <label class="preset-label">Learned presets
+        <select id="presetSelect">
+          <option value="">Load from learned trace…</option>
+        </select>
+      </label>
+    </div>
+
+    <form id="queryForm" class="query-form" autocomplete="off">
+      <p class="panel-copy">Enter a content key and value as comma-separated numbers in [-1, 1]. Strength is passed to the unit as a raw signal; the effective value is shown in the result. Reads leave memory cells untouched; writes can change cells and usage.</p>
+
+      <div class="operation-picker" role="radiogroup" aria-label="Memory operation">
+        <label class="operation-option">
+          <input id="opRead" type="radio" name="operation" value="read" checked>
+          <span><strong>Read</strong><small>write gate closed</small></span>
+        </label>
+        <label class="operation-option">
+          <input id="opWrite" type="radio" name="operation" value="write">
+          <span><strong>Write</strong><small>write gate open</small></span>
+        </label>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Content key vector</span>
+          <input id="keyInput" type="text" value="1, 0, 0" spellcheck="false">
+        </label>
+
+        <label class="field write-only">
+          <span>Value vector</span>
+          <input id="valueInput" type="text" value="0.5, -0.25, 0.75" spellcheck="false">
+        </label>
+
+        <label class="field compact">
+          <span>Strength (raw signal)</span>
+          <input id="strengthInput" type="number" value="4" min="-10" max="20" step="0.1">
+        </label>
+
+        <label class="field compact write-only">
+          <span>Write addressing</span>
+          <select id="addressing">
+            <option value="allocate">Least-used slot</option>
+            <option value="content">Match content key</option>
+          </select>
+        </label>
+
+        <label class="check-field write-only">
+          <input id="overwrite" type="checkbox" checked>
+          <span>Erase before writing</span>
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button id="applyButton" class="button primary" type="submit">Read memory</button>
+        <button id="restoreButton" class="button ghost" type="button">Restore learned memory</button>
+        <span class="muted form-note">Manual changes never alter the trained model or its learned baseline.</span>
+      </div>
+    </form>
+  </section>
+
   <div id="loading" class="loading-overlay">Initializing WebAssembly…</div>
-  <div id="status" class="status" role="status" hidden></div>
+  <div id="status" class="status toast" role="status" hidden></div>
 
   <script src="wasm_exec.js"></script>
   <script src="app.js"></script>

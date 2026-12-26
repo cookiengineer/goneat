@@ -84,11 +84,11 @@ engine/memory     ADNC-inspired content-based/multi-write/DNC memory unit
 adapter           sensor/control vectorizers and placement manifest
 agent             Agent, Brain, Trainer, Training
 simulation        World, Simulation, callbacks, runners, snapshot
-examples/          point_classifier, memory_inspector (browser demos)
+examples/          point_classifier, memory_inspector, memory_babi (browser demos)
 e2e-tests/         xor, pong, hyperneat, hyperneat_gradient, parabola,
                   memory_delayed_recall, memory_context_rule, memory_incident,
                   memory_hybrid, memory_cppn, memory_qa, memory_ablation,
-                  point_classifier, memory_inspector
+                  point_classifier, memory_inspector, memory_babi
 e2e-tests/internal/memorytask  task-specific memory scenario helpers
 benchmarks/       parity, multiplexer, cartpole, polynomial, phase comparison
 docs/             architecture, implementation, testing, memory, development

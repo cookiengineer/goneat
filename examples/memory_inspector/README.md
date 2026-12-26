@@ -7,6 +7,14 @@ the structure of the Point Classifier demo and uses `engine/memory`,
 `engine/memory/controller`, `engine/memory/neatbridge`, and
 `engine/memory/cppn` packages.
 
+![GoNEAT Memory Inspector showing the evolved controller and CPPN projector graphs](screenshot-01.png)
+
+*The evolved controller and CPPN projector graphs, with a learned replay tick selected.*
+
+![GoNEAT Memory Inspector showing the memory heatmap and direct read/write query panel](screenshot-02.png)
+
+*The learned memory heatmap, allocation state, and direct read/write query panel.*
+
 ## Features
 
 - Train a fixed-topology NEAT controller and CPPN-generated memory signal

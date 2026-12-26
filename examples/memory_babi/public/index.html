@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoNEAT Story Memory — mini bAbI</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <h1>Story Memory</h1>
+      <p>A tiny bAbI-style question-answering task. Write sentences about Mary, John, or Alice, then ask where someone is. Every sentence is processed by a NEAT controller with an ADNC-style content memory unit.</p>
+    </div>
+    <span class="badge">Pretrained story model</span>
+  </header>
+
+  <main class="layout">
+    <section class="panel story-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Sentence history</h2>
+            <span class="muted">What the memory unit has seen in this story</span>
+          </div>
+          <div class="story-actions">
+            <button id="undoButton" class="button ghost" type="button" disabled>Undo last</button>
+            <button id="restartButton" class="button ghost" type="button" disabled>Restart story</button>
+          </div>
+        </div>
+
+        <div id="historyList" class="history-list" aria-live="polite"></div>
+
+        <form id="composer" class="composer" autocomplete="off">
+          <label class="composer-label" for="sentenceInput">Write a statement or ask a question</label>
+          <div class="composer-row">
+            <input id="sentenceInput" type="text" placeholder="Mary went to the kitchen." maxlength="180" spellcheck="false" autofocus>
+            <button id="sendButton" class="button primary" type="submit">Send</button>
+          </div>
+          <p id="composerError" class="composer-error" role="alert" hidden></p>
+          <div class="composer-help">
+            <div>
+              <span class="muted">People:</span>
+              <button class="chip" type="button" data-insert="Mary ">Mary</button>
+              <button class="chip" type="button" data-insert="John ">John</button>
+              <button class="chip" type="button" data-insert="Alice ">Alice</button>
+              <span class="muted">Places:</span>
+              <button class="chip" type="button" data-insert="kitchen ">kitchen</button>
+              <button class="chip" type="button" data-insert="garden ">garden</button>
+              <button class="chip" type="button" data-insert="office ">office</button>
+            </div>
+            <div id="exampleChips" class="example-chips"></div>
+          </div>
+          <p class="hint">Supported statements: “Name went to the place”, “Name is in the place”, “Name moved to the place”. Supported questions: “Where is Name?” and “Where did Name go?”. The latest statement about a person wins.</p>
+        </form>
+    </section>
+
+    <section class="panel memory-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Memory after selected sentence</h2>
+            <span id="selectedMeta" class="muted">Send a sentence to begin</span>
+          </div>
+          <span id="selectedBadge" class="badge neutral">no event selected</span>
+        </div>
+
+        <div id="selectedSentence" class="selected-sentence">Write “Mary went to the kitchen.” to begin a story.</div>
+        <div id="tokenStrip" class="token-strip" aria-label="Canonical tokens sent to the model"></div>
+
+        <div class="memory-grid">
+          <div class="heatmap-column">
+            <div class="heatmap-wrap">
+              <svg id="memoryHeatmap" viewBox="0 0 360 440" role="img" aria-label="Memory value heatmap"></svg>
+            </div>
+            <div class="heat-scale">
+              <span id="heatMin">-1</span>
+              <span class="heat-gradient"></span>
+              <span id="heatMax">+1</span>
+            </div>
+            <div class="highlight-legend">
+              <span><i class="swatch swatch-changed"></i>changed cell</span>
+              <span><i class="swatch swatch-write"></i>top write slot</span>
+              <span><i class="swatch swatch-read"></i>top read slot</span>
+            </div>
+          </div>
+
+          <div class="memory-details">
+            <div id="answerCard" class="answer-card" hidden></div>
+
+            <div class="weight-block">
+              <h3>Allocation state</h3>
+              <div id="usageBars" class="bars"></div>
+            </div>
+            <div class="weight-block two-up">
+              <div>
+                <h3>Write weighting</h3>
+                <div id="writeWeights" class="bars"></div>
+              </div>
+              <div>
+                <h3>Read weighting</h3>
+                <div id="readWeights" class="bars"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+    </section>
+  </main>
+
+  <section class="panel controls-panel">
+    <div class="controls-grid">
+      <div class="control-block facts-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Story interpretation</h2>
+            <span class="muted">Parsed from your sentences, not read from model memory</span>
+          </div>
+        </div>
+        <div id="factsList" class="facts-list"></div>
+        <p class="hint">This block is the simulator’s ground truth. The answer card compares the model’s prediction with this expectation; the heatmap above shows what the learned memory unit actually contains.</p>
+      </div>
+
+      <div class="control-block model-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Pretrained model</h2>
+            <span class="muted">Inference only · story memory resets on restart</span>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat"><span>Train accuracy</span><strong id="statTrain">-</strong></div>
+          <div class="stat"><span>Held-out accuracy</span><strong id="statEval">-</strong></div>
+          <div class="stat"><span>Training loss</span><strong id="statLoss">-</strong></div>
+          <div class="stat"><span>Controller</span><strong id="statNetwork">-</strong></div>
+          <div class="stat"><span>Memory</span><strong id="statMemory">-</strong></div>
+          <div class="stat"><span>Training set</span><strong id="statDataset">-</strong></div>
+        </div>
+        <p class="hint">The controller reads one sentence observation per tick: who, where, and whether it is a question. The memory has 8 content-addressed slots with 4 features each. The model was trained on stories with overlapping facts, updates, and distractors, then embedded in this WebAssembly app.</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="loading" class="loading-overlay">Loading pretrained story model…</div>
+  <div id="status" class="status toast" role="status" hidden></div>
+
+  <script src="wasm_exec.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -3,7 +3,9 @@
 An interactive 2D classification demo built with Go's `js/wasm` backend and
 `goneat`'s `engine/neat` + `engine/backprop` packages.
 
-![Screenshot](screenshot.png)
+![GoNEAT Point Classifier showing a two-circle dataset and its evolved network](screenshot.png)
+
+*The two-circle preset after evolution, with the decision boundary and evolved network.*
 
 ## Features
 
