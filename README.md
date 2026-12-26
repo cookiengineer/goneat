@@ -11,6 +11,11 @@ Due to HyperNEAT and NEAT only requiring one generic input matrix and a bias nod
 this can be freely combined with other sensors that normalized their output into
 vector space (from `-1.0` to `+1.0`).
 
+Additionally, this NEAT based decision engine also contains a memory implementation
+which is similar to the memory unit concept of DNCs (Differentiable Neural Computers),
+which allows through tokenization and normalization adapters to reuse the same vector
+based format that the world of NEAT/HyperNEAT uses.
+
 |                                                                                                                     |                                                                                                           |
 |:-------------------------------------------------------------------------------------------------------------------:|:---------------------------------------------------------------------------------------------------------:|
 | ![GoNEAT Point Classifier](examples/point_classifier/screenshot.png)<br>**Point Classifier Example**                | ![GoNEAT Story Memory](examples/memory_babi/screenshot.png)<br>**Story Memory**                           |
@@ -22,6 +27,7 @@ Reading Material, heavily recommended:
 
 - [NEAT](http://nn.cs.utexas.edu/?stanley:gecco02b)
 - [HyperNEAT](https://stars.library.ucf.edu/facultybib2000/2178/)
+- [Differentiable Neural Computers](https://deepmind.google/blog/differentiable-neural-computers/)
 
 ## Motivation
 
@@ -146,6 +152,8 @@ ES-HyperNEAT, `InlineRunner` / `ChannelRunner` equivalence, and snapshot /
 resume bit-identity tests including phases, trainers, and custom brains.
 
 ## Documentation
+
+Disclaimer: The documentation is LLM-generated, but has been reviewed and verified to be correct.
 
 - [Architecture](docs/architecture.md) documents packages, data flow, core types.
 - [Implementation guide](docs/implementation.md) documents how to use this library.
