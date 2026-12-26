@@ -91,7 +91,7 @@ func (s *ScalarAdapter) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("ScalarAdapter.Control: scalar %q expects 1 value, got %d", s.name, len(values))
+		return fmt.Errorf("ScalarAdapter.Control: Scalar %q expects 1 value, got %d", s.name, len(values))
 	}
 
 }

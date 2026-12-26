@@ -99,11 +99,11 @@ func (s *StringAdapter) Control(values []float64) error {
 			return nil
 
 		} else {
-			return fmt.Errorf("StringAdapter.Control: string %q has no anchors", s.name)
+			return fmt.Errorf("StringAdapter.Control: String %q has no anchors", s.name)
 		}
 
 	} else {
-		return fmt.Errorf("StringAdapter.Control: string %q expects 1 value, got %d", s.name, len(values))
+		return fmt.Errorf("StringAdapter.Control: String %q expects 1 value, got %d", s.name, len(values))
 	}
 
 }

@@ -1,8 +1,8 @@
 package adapter
 
 import "math"
-import "time"
 import "testing"
+import "time"
 
 func TestIntAdapterRoundTrip(t *testing.T) {
 

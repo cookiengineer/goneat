@@ -85,7 +85,7 @@ func (a *Float32Adapter) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("Float32Adapter.Control: float32 %q expects 1 value, got %d", a.name, len(values))
+		return fmt.Errorf("Float32Adapter.Control: Float32 %q expects 1 value, got %d", a.name, len(values))
 	}
 
 }

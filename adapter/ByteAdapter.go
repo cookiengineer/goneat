@@ -60,7 +60,7 @@ func (a *ByteAdapter) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("ByteAdapter.Control: byte %q expects 1 value, got %d", a.name, len(values))
+		return fmt.Errorf("ByteAdapter.Control: Byte %q expects 1 value, got %d", a.name, len(values))
 	}
 
 }

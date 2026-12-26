@@ -88,7 +88,7 @@ func (a *RuneAdapter) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("RuneAdapter.Control: rune %q expects 1 value, got %d", a.name, len(values))
+		return fmt.Errorf("RuneAdapter.Control: Rune %q expects 1 value, got %d", a.name, len(values))
 	}
 
 }

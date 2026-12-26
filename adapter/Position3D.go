@@ -84,7 +84,7 @@ func (p *Position3D) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("Position3D.Control: position3d %q expects 3 values, got %d", p.name, len(values))
+		return fmt.Errorf("Position3D.Control: Position3d %q expects 3 values, got %d", p.name, len(values))
 	}
 
 }

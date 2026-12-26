@@ -81,7 +81,7 @@ func (a *IntAdapter) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("IntAdapter.Control: int %q expects 1 value, got %d", a.name, len(values))
+		return fmt.Errorf("IntAdapter.Control: Int %q expects 1 value, got %d", a.name, len(values))
 	}
 
 }

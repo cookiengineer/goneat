@@ -76,7 +76,7 @@ func (a *ComplexAdapter) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("ComplexAdapter.Control: complex %q expects 2 values, got %d", a.name, len(values))
+		return fmt.Errorf("ComplexAdapter.Control: Complex %q expects 2 values, got %d", a.name, len(values))
 	}
 
 }

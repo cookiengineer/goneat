@@ -25,15 +25,15 @@ func entryFromControl(control Control, seen map[string]bool) (Entry, error) {
 				return entry, nil
 
 			} else {
-				return Entry{}, fmt.Errorf("adapter.NewVectorizer: duplicate control name %q", name)
+				return Entry{}, fmt.Errorf("adapter.NewVectorizer: Duplicate control name %q", name)
 			}
 
 		} else {
-			return Entry{}, fmt.Errorf("adapter.NewVectorizer: control %q has non-positive dimensions", name)
+			return Entry{}, fmt.Errorf("adapter.NewVectorizer: Control %q has non-positive dimensions", name)
 		}
 
 	} else {
-		return Entry{}, fmt.Errorf("adapter.NewVectorizer: nil control")
+		return Entry{}, fmt.Errorf("adapter.NewVectorizer: Nil control")
 	}
 
 }

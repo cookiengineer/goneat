@@ -95,7 +95,7 @@ func (a *MapAdapter) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("MapAdapter.Control: map %q expects %d values, got %d", a.name, len(a.keys), len(values))
+		return fmt.Errorf("MapAdapter.Control: Map %q expects %d values, got %d", a.name, len(a.keys), len(values))
 	}
 
 }

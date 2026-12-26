@@ -25,15 +25,15 @@ func entryFromSensor(sensor Sensor, seen map[string]bool) (Entry, error) {
 				return entry, nil
 
 			} else {
-				return Entry{}, fmt.Errorf("adapter.NewVectorizer: duplicate sensor name %q", name)
+				return Entry{}, fmt.Errorf("adapter.NewVectorizer: Duplicate sensor name %q", name)
 			}
 
 		} else {
-			return Entry{}, fmt.Errorf("adapter.NewVectorizer: sensor %q has non-positive dimensions", name)
+			return Entry{}, fmt.Errorf("adapter.NewVectorizer: Sensor %q has non-positive dimensions", name)
 		}
 
 	} else {
-		return Entry{}, fmt.Errorf("adapter.NewVectorizer: nil sensor")
+		return Entry{}, fmt.Errorf("adapter.NewVectorizer: Nil sensor")
 	}
 
 }

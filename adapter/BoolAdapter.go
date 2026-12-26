@@ -60,7 +60,7 @@ func (b *BoolAdapter) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("BoolAdapter.Control: bool %q expects 1 value, got %d", b.name, len(values))
+		return fmt.Errorf("BoolAdapter.Control: Bool %q expects 1 value, got %d", b.name, len(values))
 	}
 
 }

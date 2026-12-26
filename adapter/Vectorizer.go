@@ -100,15 +100,18 @@ func (v *Vectorizer) Sense(frame []float64) []float64 {
 	encoded, err := v.SenseChecked(frame)
 	if err == nil {
 		return encoded
-	}
-	required := v.manifest.InputDimensions
-	if cap(frame) >= required {
-		frame = frame[:required]
 	} else {
-		frame = make([]float64, required)
+
+		required := v.manifest.InputDimensions
+		if cap(frame) >= required {
+			frame = frame[:required]
+		} else {
+			frame = make([]float64, required)
+		}
+		clear(frame)
+		return frame
+
 	}
-	clear(frame)
-	return frame
 
 }
 
@@ -129,11 +132,14 @@ func (v *Vectorizer) SenseChecked(frame []float64) ([]float64, error) {
 	for _, sensor := range v.sensors {
 
 		values := sensor.Sense()
-		if len(values) != sensor.Dimensions() {
-			return nil, fmt.Errorf("Vectorizer.Sense: sensor %q returned %d values, want %d", sensor.Name(), len(values), sensor.Dimensions())
+		if len(values) == sensor.Dimensions() {
+
+			copy(frame[offset:offset+sensor.Dimensions()], values)
+			offset += sensor.Dimensions()
+
+		} else {
+			return nil, fmt.Errorf("Vectorizer.Sense: Sensor %q returned %d values, want %d", sensor.Name(), len(values), sensor.Dimensions())
 		}
-		copy(frame[offset:offset+sensor.Dimensions()], values)
-		offset += sensor.Dimensions()
 
 	}
 	return frame, nil
@@ -157,7 +163,7 @@ func (v *Vectorizer) ApplyControls(frame []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("Vectorizer.ApplyControls: control frame too short: %d < %d", len(frame), v.manifest.OutputDimensions)
+		return fmt.Errorf("Vectorizer.ApplyControls: Control frame too short: %d < %d", len(frame), v.manifest.OutputDimensions)
 	}
 
 }
@@ -171,11 +177,11 @@ func (v *Vectorizer) applyControl(control Control, frame []float64) error {
 		if err := control.Control(frame[entry.Offset : entry.Offset+entry.Dimensions]); err == nil {
 			return nil
 		} else {
-			return fmt.Errorf("Vectorizer.ApplyControls: control %q: %s", control.Name(), err.Error())
+			return fmt.Errorf("Vectorizer.ApplyControls: Control %q: %s", control.Name(), err.Error())
 		}
 
 	} else {
-		return fmt.Errorf("Vectorizer.ApplyControls: missing manifest entry for control %q", control.Name())
+		return fmt.Errorf("Vectorizer.ApplyControls: Missing manifest entry for control %q", control.Name())
 	}
 
 }

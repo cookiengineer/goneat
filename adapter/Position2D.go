@@ -77,7 +77,7 @@ func (p *Position2D) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("Position2D.Control: position2d %q expects 2 values, got %d", p.name, len(values))
+		return fmt.Errorf("Position2D.Control: Position2d %q expects 2 values, got %d", p.name, len(values))
 	}
 
 }

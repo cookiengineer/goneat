@@ -80,7 +80,7 @@ func (a *SliceAdapter) SetValues(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("SliceAdapter.SetValues: slice %q expects %d values, got %d", a.name, len(a.scales), len(values))
+		return fmt.Errorf("SliceAdapter.SetValues: Slice %q expects %d values, got %d", a.name, len(a.scales), len(values))
 	}
 
 }
@@ -110,7 +110,7 @@ func (a *SliceAdapter) Control(values []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("SliceAdapter.Control: slice %q expects %d values, got %d", a.name, len(a.scales), len(values))
+		return fmt.Errorf("SliceAdapter.Control: Slice %q expects %d values, got %d", a.name, len(a.scales), len(values))
 	}
 
 }

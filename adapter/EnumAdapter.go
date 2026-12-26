@@ -75,7 +75,7 @@ func (e *EnumAdapter) SetIndex(index int) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("EnumAdapter.SetIndex: enum %q index %d out of range", e.name, index)
+		return fmt.Errorf("EnumAdapter.SetIndex: Enum %q index %d out of range", e.name, index)
 	}
 
 }
@@ -100,7 +100,7 @@ func (e *EnumAdapter) SetValue(value string) error {
 	if is_found == true {
 		return nil
 	} else {
-		return fmt.Errorf("EnumAdapter.SetValue: enum %q has no value %q", e.name, value)
+		return fmt.Errorf("EnumAdapter.SetValue: Enum %q has no value %q", e.name, value)
 	}
 
 }
@@ -164,7 +164,7 @@ func (e *EnumAdapter) Control(values []float64) error {
 			return nil
 
 		} else {
-			return fmt.Errorf("EnumAdapter.Control: enum %q expects %d values, got %d", e.name, len(e.values), len(values))
+			return fmt.Errorf("EnumAdapter.Control: Enum %q expects %d values, got %d", e.name, len(e.values), len(values))
 		}
 
 	} else {
@@ -175,7 +175,7 @@ func (e *EnumAdapter) Control(values []float64) error {
 			return nil
 
 		} else {
-			return fmt.Errorf("EnumAdapter.Control: enum %q expects 1 value, got %d", e.name, len(values))
+			return fmt.Errorf("EnumAdapter.Control: Enum %q expects 1 value, got %d", e.name, len(values))
 		}
 
 	}
