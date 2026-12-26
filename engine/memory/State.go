@@ -32,6 +32,29 @@ func (s State) Clone() State {
 	}
 }
 
+// ZeroState returns a state with the correct shape for the unit and all values
+// set to zero. It is useful as the initial gradient/state accumulator for
+// backward passes, independent of the unit's forward initialization mode.
+func (u *Unit) ZeroState() State {
+
+	slots := u.options.MemoryLength
+	width := u.options.MemoryWidth
+	heads := u.options.ReadHeads
+	write_heads := u.writeHeads()
+	state := State{
+		Memory:         make([]float64, slots*width),
+		Usage:          make([]float64, slots),
+		WriteWeighting: make([]float64, write_heads*slots),
+		ReadWeighting:  make([]float64, heads*slots),
+	}
+	if u.options.TemporalLinks == true {
+		state.Precedence = make([]float64, slots)
+		state.LinkMatrix = make([]float64, slots*slots)
+	}
+	return state
+
+}
+
 func (u *Unit) validateState(state *State) error {
 
 	if state == nil {

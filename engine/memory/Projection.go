@@ -4,6 +4,24 @@ import "github.com/cookiengineer/goneat/engine/random"
 import "fmt"
 import "math"
 
+// Projection maps a controller latent vector into raw memory signals. Dense
+// projectors and generated projections (for example CPPN-backed weights)
+// implement the same contract so controllers and trainers can treat them
+// interchangeably.
+type Projection interface {
+	// LatentSize returns the number of controller latent values consumed.
+	LatentSize() int
+	// SignalSize returns the number of raw memory signals produced.
+	SignalSize() int
+	// Apply projects latent into signals.
+	Apply(latent []float64, signals []float64) error
+	// ZeroGradients clears accumulated parameter gradients.
+	ZeroGradients()
+	// Backward propagates dSignals into parameter gradients and optionally
+	// accumulates dLatent.
+	Backward(latent []float64, dSignals []float64, dLatent []float64) error
+}
+
 // ProjectorOptions configures the ADNC-style linear signal projection.
 type ProjectorOptions struct {
 	// Seed initializes the Xavier-uniform weights and defaults to 1 when zero.
@@ -91,6 +109,31 @@ func NewProjector(input_count, output_count int, options ProjectorOptions) (*Pro
 	return projector, nil
 
 }
+
+// NewIdentityProjector creates a projector with an identity weight matrix,
+// zero bias and optional layer normalization. The result is initialized
+// deterministically and does not draw random weights.
+func NewIdentityProjector(size int, options ProjectorOptions) (*Projector, error) {
+
+	projector, err := NewProjector(size, size, options)
+	if err != nil {
+		return nil, err
+	}
+	for i := range projector.Weights {
+		projector.Weights[i] = 0
+	}
+	for i := 0; i < size; i++ {
+		projector.Weights[i*size+i] = 1
+	}
+	return projector, nil
+
+}
+
+// LatentSize implements Projection.
+func (p *Projector) LatentSize() int { return p.InputCount }
+
+// SignalSize implements Projection.
+func (p *Projector) SignalSize() int { return p.OutputCount }
 
 // Clone returns a deep copy of the projector parameters.
 func (p *Projector) Clone() *Projector {
