@@ -39,7 +39,7 @@ func BenchmarkPopulationSolvesXOR(b *testing.B) {
 
 				if epoch_err == nil {
 
-					if XORSolved(population.BestGenome()) {
+					if XORSolved(population.BestGenome()) == true {
 
 						solved++
 						break

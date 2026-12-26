@@ -30,6 +30,7 @@ func episodes() []memorytask.Episode {
 	result := make([]memorytask.Episode, 0, 4)
 	for context := 0; context <= 1; context++ {
 		for symbol := 0; symbol <= 1; symbol++ {
+
 			observations := [][]float64{
 				{1, float64(context), 0, 0},
 				{0, float64(1 - context), 0, 0},
@@ -40,6 +41,7 @@ func episodes() []memorytask.Episode {
 				Target:       boolInt(symbol == 1 && context == 0),
 				Label:        fmt.Sprintf("context=%d symbol=%d", context, symbol),
 			})
+
 		}
 	}
 	return result
@@ -47,33 +49,44 @@ func episodes() []memorytask.Episode {
 }
 
 func boolInt(value bool) int {
-	if value {
+	if value != true {
+
+		return 0
+	} else {
 		return 1
 	}
-	return 0
+
 }
 
 func newController(mode memorytask.Mode) (*memorytask.Controller, error) {
 	return memorytask.NewController(observationCount, actionCount, memoryOptions(), mode)
 }
 
-func train(mode memorytask.Mode, seed int64, generations int, populationSize int, observer func(neat.GenerationStats)) (*neat.Population, *neat.Genome, float64, error) {
+func train(mode memorytask.Mode, seed int64, generations int, population_size int, observer func(neat.GenerationStats)) (*neat.Population, *neat.Genome, float64, error) {
 
 	controller, err := newController(mode)
-	if err != nil {
+	if err == nil {
+
+		population, _, err := memorytask.Evolve(controller, episodes(), memorytask.AccuracyScore,
+			generations, seed, population_size, observer)
+		if err == nil {
+
+			best := population.BestGenome()
+			score, err := memorytask.BestScore(controller, best, episodes(), memorytask.AccuracyScore)
+			if err == nil {
+
+				return population, best, score, nil
+			} else {
+				return nil, nil, 0, err
+			}
+
+		} else {
+			return nil, nil, 0, err
+		}
+
+	} else {
 		return nil, nil, 0, err
 	}
-	population, _, err := memorytask.Evolve(controller, episodes(), memorytask.AccuracyScore,
-		generations, seed, populationSize, observer)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	best := population.BestGenome()
-	score, err := memorytask.BestScore(controller, best, episodes(), memorytask.AccuracyScore)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	return population, best, score, nil
 
 }
 
@@ -92,10 +105,10 @@ func main() {
 	}
 	fmt.Printf("memory-enabled best score: %.4f | hidden nodes: %d\n", score, len(best.HiddenIDs()))
 
-	_, noMemory, noMemoryScore, err := train(memorytask.ModeNoMemory, defaultSeed, 30, 50, nil)
+	_, no_memory, no_memory_score, err := train(memorytask.ModeNoMemory, defaultSeed, 30, 50, nil)
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("memoryless best score: %.4f | hidden nodes: %d\n", noMemoryScore, len(noMemory.HiddenIDs()))
+	fmt.Printf("memoryless best score: %.4f | hidden nodes: %d\n", no_memory_score, len(no_memory.HiddenIDs()))
 
 }

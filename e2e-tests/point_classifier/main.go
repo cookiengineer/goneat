@@ -2,13 +2,10 @@
 // classifier demo. It exercises the same demo session without WebAssembly.
 package main
 
-import (
-	"flag"
-	"fmt"
-	"log"
-
-	demo "github.com/cookiengineer/goneat/examples/point_classifier/demo"
-)
+import demo "github.com/cookiengineer/goneat/examples/point_classifier/demo"
+import "flag"
+import "fmt"
+import "log"
 
 func main() {
 
@@ -16,13 +13,13 @@ func main() {
 	points := flag.Int("points", 160, "number of preset points")
 	generations := flag.Int("generations", 20, "number of evolution steps")
 	backprop := flag.Int("backprop", 6, "backprop gradient steps per genome per evolve step")
-	populationSize := flag.Int("population", 60, "population size")
+	population_size := flag.Int("population", 60, "population size")
 	seed := flag.Int64("seed", 1, "random seed")
 	flag.Parse()
 
 	config := demo.DefaultConfig()
 	config.Seed = *seed
-	config.PopulationSize = *populationSize
+	config.PopulationSize = *population_size
 	config.BackpropIterations = *backprop
 	session, err := demo.NewSession(config)
 	if err != nil {

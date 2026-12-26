@@ -17,12 +17,6 @@ import "github.com/cookiengineer/goneat/engine/random"
 import "fmt"
 import "log"
 
-// object is a shape encoded as two pixels.
-type object struct {
-	name   string
-	pixels [2]float64
-}
-
 var objects = []object{
 	{name: "none", pixels: [2]float64{0, 0}},
 	{name: "right", pixels: [2]float64{0, 1}},
@@ -30,11 +24,6 @@ var objects = []object{
 }
 
 const substrateInputs = 4
-
-type sample struct {
-	inputs  []float64
-	targets []float64
-}
 
 // dataset builds the left/right shape detection samples.
 func dataset() []sample {

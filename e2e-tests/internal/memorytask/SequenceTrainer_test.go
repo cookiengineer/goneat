@@ -26,8 +26,10 @@ func denseLinearGenome(inputCount, outputCount int) *neat.Genome {
 	}
 	innovation := 1
 	for j := 0; j < outputCount; j++ {
+
 		out_id := inputCount + 1 + j
 		for source := 0; source <= inputCount; source++ {
+
 			weight := 0.35 * math.Sin(float64(j*19+source+1)*0.7)
 			genome.Connections = append(genome.Connections, neat.ConnectionGene{
 				Innovation: innovation,
@@ -37,7 +39,9 @@ func denseLinearGenome(inputCount, outputCount int) *neat.Genome {
 				Enabled:    true,
 			})
 			innovation++
+
 		}
+
 	}
 	return genome
 
@@ -78,7 +82,7 @@ func TestSequenceTrainerGradients(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ComputeGradients: %v", err)
 	}
-	if math.IsNaN(loss) || math.IsInf(loss, 0) {
+	if math.IsNaN(loss) == true || math.IsInf(loss, 0) == true {
 		t.Fatalf("invalid loss %v", loss)
 	}
 
@@ -86,6 +90,7 @@ func TestSequenceTrainerGradients(t *testing.T) {
 	const tolerance = 8e-5
 
 	for index := range trainer.Genome.Connections {
+
 		connection := &trainer.Genome.Connections[index]
 		original := connection.Weight
 		connection.Weight = original + epsilon
@@ -104,11 +109,14 @@ func TestSequenceTrainerGradients(t *testing.T) {
 		if almostEqual(analytic, numeric, tolerance) != true {
 			t.Fatalf("connection %d (in %d out %d): analytic %v numeric %v", connection.Innovation, connection.In, connection.Out, analytic, numeric)
 		}
+
 	}
 
 	checkVector := func(name string, values []float64, gradients []float64) {
+
 		t.Helper()
 		for i := range values {
+
 			original := values[i]
 			values[i] = original + epsilon
 			high, err := trainer.Loss(observations, targets)
@@ -125,7 +133,9 @@ func TestSequenceTrainerGradients(t *testing.T) {
 			if almostEqual(gradients[i], numeric, tolerance) != true {
 				t.Fatalf("projector %s[%d]: analytic %v numeric %v", name, i, gradients[i], numeric)
 			}
+
 		}
+
 	}
 	checkVector("weights", projector.Weights, projector.WeightGradients())
 	checkVector("bias", projector.Bias, projector.BiasGradients())
@@ -158,7 +168,7 @@ func TestEvolveHybridRuns(t *testing.T) {
 	if population.BestGenome() == nil {
 		t.Fatalf("missing best genome")
 	}
-	if math.IsNaN(history[len(history)-1].BestFitness) {
+	if math.IsNaN(history[len(history)-1].BestFitness) == true {
 		t.Fatalf("invalid best fitness")
 	}
 	_ = trainer
@@ -171,11 +181,13 @@ func TestSequenceTrainerReducesLoss(t *testing.T) {
 	observations := [][]float64{{0.3}, {0.7}}
 	targets := []int{-1, 1}
 	tryOptimizer := func() *SequenceTrainer {
+
 		tr, err := NewSequenceTrainer(controller, trainer.Genome, nil, nil)
 		if err != nil {
 			t.Fatalf("NewSequenceTrainer: %v", err)
 		}
 		return tr
+
 	}
 	tr := tryOptimizer()
 	first, err := tr.Loss(observations, targets)
@@ -191,7 +203,7 @@ func TestSequenceTrainerReducesLoss(t *testing.T) {
 	if err != nil {
 		t.Fatalf("last Loss: %v", err)
 	}
-	if math.IsNaN(last) || math.IsInf(last, 0) {
+	if math.IsNaN(last) == true || math.IsInf(last, 0) == true {
 		t.Fatalf("invalid final loss %v", last)
 	}
 	if last >= first {

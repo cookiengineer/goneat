@@ -18,9 +18,11 @@ const (
 )
 
 func memoryOptions() memory.Options {
+
 	options := memory.ADNCOptions(4, 1, 1, 5)
 	options.MagnitudeFloor = 1e-3
 	return options
+
 }
 
 func episodes() []memorytask.Episode {
@@ -42,31 +44,39 @@ func newController(mode memorytask.Mode) (*memorytask.Controller, error) {
 	return memorytask.NewController(observationCount, actionCount, memoryOptions(), mode)
 }
 
-func train(seed int64, generations int, populationSize int, innerSteps int, observer func(neat.GenerationStats)) (*neat.Population, *neat.Genome, float64, error) {
+func train(seed int64, generations int, population_size int, inner_steps int, observer func(neat.GenerationStats)) (*neat.Population, *neat.Genome, float64, error) {
 
 	controller, err := newController(memorytask.ModeMemory)
-	if err != nil {
+	if err == nil {
+
+		population, _, err := memorytask.EvolveHybrid(controller, episodes(), episodes(),
+			memorytask.AccuracyScore, memorytask.HybridConfig{
+				Generations:    generations,
+				PopulationSize: population_size,
+				Seed:           seed,
+				InnerSteps:     inner_steps,
+				NeatRate:       0.05,
+				Momentum:       0.9,
+				WeightRange:    4,
+			}, observer)
+		if err == nil {
+
+			best := population.BestGenome()
+			score, err := memorytask.BestScore(controller, best, episodes(), memorytask.AccuracyScore)
+			if err == nil {
+
+				return population, best, score, nil
+			} else {
+				return nil, nil, 0, err
+			}
+
+		} else {
+			return nil, nil, 0, err
+		}
+
+	} else {
 		return nil, nil, 0, err
 	}
-	population, _, err := memorytask.EvolveHybrid(controller, episodes(), episodes(),
-		memorytask.AccuracyScore, memorytask.HybridConfig{
-			Generations:    generations,
-			PopulationSize: populationSize,
-			Seed:           seed,
-			InnerSteps:     innerSteps,
-			NeatRate:       0.05,
-			Momentum:       0.9,
-			WeightRange:    4,
-		}, observer)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	best := population.BestGenome()
-	score, err := memorytask.BestScore(controller, best, episodes(), memorytask.AccuracyScore)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	return population, best, score, nil
 
 }
 

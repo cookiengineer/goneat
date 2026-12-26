@@ -32,11 +32,13 @@ func TestCPPNProjectionGradients(t *testing.T) {
 		target[i] = 0.4 * math.Sin(float64(i)*0.9+0.2)
 	}
 	loss := func() float64 {
+
 		total := 0.0
 		for i := range target {
 			total += projection.Projector.Weights[i] * target[i]
 		}
 		return total
+
 	}
 	projection.ZeroGradients()
 	if err := projection.AccumulateWeightGradients(target); err != nil {
@@ -47,6 +49,7 @@ func TestCPPNProjectionGradients(t *testing.T) {
 	const tolerance = 5e-5
 	genome := cppn.Genome()
 	for index := range genome.Connections {
+
 		connection := &genome.Connections[index]
 		original := connection.Weight
 		connection.Weight = original + epsilon
@@ -68,6 +71,7 @@ func TestCPPNProjectionGradients(t *testing.T) {
 		if almostEqual(analytic, numeric, tolerance) != true {
 			t.Fatalf("cppn connection %d: analytic %v numeric %v", connection.Innovation, analytic, numeric)
 		}
+
 	}
 
 	signals := make([]float64, 3)

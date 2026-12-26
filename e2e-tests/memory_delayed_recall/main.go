@@ -56,23 +56,31 @@ func newController(mode memorytask.Mode) (*memorytask.Controller, error) {
 
 // train evolves a controller in the given mode and returns the best genome
 // and its verified score.
-func train(mode memorytask.Mode, seed int64, generations int, populationSize int, observer func(neat.GenerationStats)) (*neat.Population, *neat.Genome, float64, error) {
+func train(mode memorytask.Mode, seed int64, generations int, population_size int, observer func(neat.GenerationStats)) (*neat.Population, *neat.Genome, float64, error) {
 
 	controller, err := newController(mode)
-	if err != nil {
+	if err == nil {
+
+		population, _, err := memorytask.Evolve(controller, episodes(), memorytask.AccuracyScore,
+			generations, seed, population_size, observer)
+		if err == nil {
+
+			best := population.BestGenome()
+			score, err := memorytask.BestScore(controller, best, episodes(), memorytask.AccuracyScore)
+			if err == nil {
+
+				return population, best, score, nil
+			} else {
+				return nil, nil, 0, err
+			}
+
+		} else {
+			return nil, nil, 0, err
+		}
+
+	} else {
 		return nil, nil, 0, err
 	}
-	population, _, err := memorytask.Evolve(controller, episodes(), memorytask.AccuracyScore,
-		generations, seed, populationSize, observer)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	best := population.BestGenome()
-	score, err := memorytask.BestScore(controller, best, episodes(), memorytask.AccuracyScore)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	return population, best, score, nil
 
 }
 
@@ -92,10 +100,10 @@ func main() {
 
 	fmt.Printf("memory-enabled best score: %.4f | hidden nodes: %d\n", score, len(best.HiddenIDs()))
 
-	_, noMemory, noMemoryScore, err := train(memorytask.ModeNoMemory, defaultSeed, 20, 40, nil)
+	_, no_memory, no_memory_score, err := train(memorytask.ModeNoMemory, defaultSeed, 20, 40, nil)
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("memoryless best score: %.4f | hidden nodes: %d\n", noMemoryScore, len(noMemory.HiddenIDs()))
+	fmt.Printf("memoryless best score: %.4f | hidden nodes: %d\n", no_memory_score, len(no_memory.HiddenIDs()))
 
 }

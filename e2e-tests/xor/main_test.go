@@ -20,7 +20,7 @@ func TestXORExampleSolves(t *testing.T) {
 				t.Fatalf("Epoch %d: %v", generation, epoch_err)
 			}
 
-			if XORSolved(population.BestGenome()) {
+			if XORSolved(population.BestGenome()) == true {
 
 				solved = true
 				break

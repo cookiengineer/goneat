@@ -59,17 +59,21 @@ func TestIncidentTraceFiniteAndReplayable(t *testing.T) {
 		t.Fatalf("unexpected trace dimensions")
 	}
 	for i := range actions1 {
+
 		if actions1[i] != actions2[i] {
 			t.Fatalf("action replay diverged at tick %d", i)
 		}
 		for j := range readouts1[i] {
+
 			if readouts1[i][j] != readouts2[i][j] {
 				t.Fatalf("readout replay diverged at tick %d", i)
 			}
 			if math.IsNaN(readouts1[i][j]) || math.IsInf(readouts1[i][j], 0) {
 				t.Fatalf("non-finite readout at tick %d", i)
 			}
+
 		}
+
 	}
 	for _, value := range state1.Memory {
 		if math.IsNaN(value) || math.IsInf(value, 0) {

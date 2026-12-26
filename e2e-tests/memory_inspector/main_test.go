@@ -1,12 +1,10 @@
 package main_test
 
-import (
-	"encoding/json"
-	. "github.com/cookiengineer/goneat/examples/memory_inspector/demo"
-	"math"
-	"reflect"
-	"testing"
-)
+import . "github.com/cookiengineer/goneat/examples/memory_inspector/demo"
+import "encoding/json"
+import "math"
+import "reflect"
+import "testing"
 
 func trainedSession(t *testing.T) *Session {
 
@@ -31,7 +29,7 @@ func TestTrainingProducesLearnedBaseline(t *testing.T) {
 	session := trainedSession(t)
 	state := session.State()
 
-	if math.IsNaN(state.Stats.Loss) || math.IsInf(state.Stats.Loss, 0) {
+	if math.IsNaN(state.Stats.Loss) == true || math.IsInf(state.Stats.Loss, 0) == true {
 		t.Fatalf("non-finite loss: %v", state.Stats.Loss)
 	}
 	if state.Stats.Accuracy < 0.875 {
@@ -48,10 +46,10 @@ func TestTrainingProducesLearnedBaseline(t *testing.T) {
 	if last.Action != episode.Episode.Target {
 		t.Fatalf("query action %d, want %d", last.Action, episode.Episode.Target)
 	}
-	if !reflect.DeepEqual(last.StateAfter, state.Inspector.State) {
+	if reflect.DeepEqual(last.StateAfter, state.Inspector.State) == false {
 		t.Fatalf("inspector does not start from the learned final memory state")
 	}
-	if !reflect.DeepEqual(last.StateAfter, last.StateAfter.Clone()) {
+	if reflect.DeepEqual(last.StateAfter, last.StateAfter.Clone()) == false {
 		t.Fatalf("state clone differs from source")
 	}
 
@@ -59,7 +57,7 @@ func TestTrainingProducesLearnedBaseline(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new initial session: %v", err)
 	}
-	if reflect.DeepEqual(initial.Baseline().Memory, session.Baseline().Memory) {
+	if reflect.DeepEqual(initial.Baseline().Memory, session.Baseline().Memory) == true {
 		t.Fatalf("training did not modify the learned memory contents")
 	}
 
@@ -83,13 +81,13 @@ func TestTrainingIsDeterministic(t *testing.T) {
 	if first_state.Stats.Accuracy != second_state.Stats.Accuracy || first_state.Stats.Loss != second_state.Stats.Loss {
 		t.Fatalf("metrics differ: %+v vs %+v", first_state.Stats, second_state.Stats)
 	}
-	if !reflect.DeepEqual(first_state.Inspector.State, second_state.Inspector.State) {
+	if reflect.DeepEqual(first_state.Inspector.State, second_state.Inspector.State) == false {
 		t.Fatalf("learned memory differs between identical runs")
 	}
-	if !reflect.DeepEqual(first_state.Graph, second_state.Graph) {
+	if reflect.DeepEqual(first_state.Graph, second_state.Graph) == false {
 		t.Fatalf("controller graph differs between identical runs")
 	}
-	if !reflect.DeepEqual(first_state.CPPN, second_state.CPPN) {
+	if reflect.DeepEqual(first_state.CPPN, second_state.CPPN) == false {
 		t.Fatalf("cppn graph differs between identical runs")
 	}
 
@@ -111,7 +109,7 @@ func TestDirectReadLeavesMemoryCellsUnchanged(t *testing.T) {
 	if len(action.ChangedCells) != 0 {
 		t.Fatalf("read changed %d memory cells", len(action.ChangedCells))
 	}
-	if !reflect.DeepEqual(state.Inspector.State.Memory, baseline.Memory) {
+	if reflect.DeepEqual(state.Inspector.State.Memory, baseline.Memory) == false {
 		t.Fatalf("read modified memory cells")
 	}
 	if len(action.ReadSlots) == 0 {
@@ -119,16 +117,18 @@ func TestDirectReadLeavesMemoryCellsUnchanged(t *testing.T) {
 	}
 	sum := 0.0
 	for _, value := range action.After.ReadWeighting {
-		if math.IsNaN(value) || math.IsInf(value, 0) {
+
+		if math.IsNaN(value) == true || math.IsInf(value, 0) == true {
 			t.Fatalf("non-finite read weighting")
 		}
 		sum += value
+
 	}
 	if math.Abs(sum-1) > 1e-9 {
 		t.Fatalf("read weighting sums to %g, want 1", sum)
 	}
 	for _, value := range action.Readout {
-		if math.IsNaN(value) || math.IsInf(value, 0) {
+		if math.IsNaN(value) == true || math.IsInf(value, 0) == true {
 			t.Fatalf("non-finite readout")
 		}
 	}
@@ -156,6 +156,7 @@ func TestDirectWriteHighlightsChangesAndRestores(t *testing.T) {
 		t.Fatalf("write did not record selected slots")
 	}
 	for _, change := range action.ChangedCells {
+
 		index := change.Slot*MemoryWidth + change.Dim
 		if math.Abs(action.After.Memory[index]-change.After) > 1e-12 {
 			t.Fatalf("change record does not match updated cell %d", index)
@@ -163,8 +164,9 @@ func TestDirectWriteHighlightsChangesAndRestores(t *testing.T) {
 		if math.Abs((change.After-change.Before)-change.Delta) > 1e-12 {
 			t.Fatalf("change delta does not match cell %d", index)
 		}
+
 	}
-	if reflect.DeepEqual(state.Inspector.State.Memory, baseline.Memory) {
+	if reflect.DeepEqual(state.Inspector.State.Memory, baseline.Memory) == true {
 		t.Fatalf("write did not modify memory")
 	}
 
@@ -179,10 +181,10 @@ func TestDirectWriteHighlightsChangesAndRestores(t *testing.T) {
 	if restored.Inspector.LastAction != nil {
 		t.Fatalf("reset inspector kept last action")
 	}
-	if !reflect.DeepEqual(restored.Inspector.State, baseline) {
+	if reflect.DeepEqual(restored.Inspector.State, baseline) == false {
 		t.Fatalf("reset inspector did not restore learned baseline")
 	}
-	if reflect.DeepEqual(after_read.Memory, baseline.Memory) {
+	if reflect.DeepEqual(after_read.Memory, baseline.Memory) == true {
 		t.Fatalf("test did not exercise a modified inspector state")
 	}
 

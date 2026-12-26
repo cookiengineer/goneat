@@ -1,16 +1,14 @@
 package memorytask
 
-import (
-	"github.com/cookiengineer/goneat/engine/backprop"
-	"github.com/cookiengineer/goneat/engine/hyperneat"
-	"github.com/cookiengineer/goneat/engine/memory"
-	"github.com/cookiengineer/goneat/engine/memory/cppn"
-)
+import "github.com/cookiengineer/goneat/engine/backprop"
+import "github.com/cookiengineer/goneat/engine/hyperneat"
+import "github.com/cookiengineer/goneat/engine/memory"
+import "github.com/cookiengineer/goneat/engine/memory/cppn"
 
 // CPPNProjection is the public CPPN-backed memory projection.
 type CPPNProjection = cppn.Projection
 
 // NewCPPNProjection builds a projector whose weights are queried from a CPPN.
-func NewCPPNProjection(cppnNetwork *hyperneat.CPPN, inputCount, outputCount int, options memory.ProjectorOptions, scale float64, trainer *backprop.Trainer) (*CPPNProjection, error) {
-	return cppn.NewProjection(cppnNetwork, inputCount, outputCount, options, scale, trainer)
+func NewCPPNProjection(cppn_network *hyperneat.CPPN, input_count, output_count int, options memory.ProjectorOptions, scale float64, trainer *backprop.Trainer) (*CPPNProjection, error) {
+	return cppn.NewProjection(cppn_network, input_count, output_count, options, scale, trainer)
 }

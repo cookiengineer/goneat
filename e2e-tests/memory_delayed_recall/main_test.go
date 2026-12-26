@@ -35,6 +35,7 @@ func TestDelayedRecallMemorylessBounded(t *testing.T) {
 func TestDelayedRecallAblations(t *testing.T) {
 
 	for _, mode := range []memorytask.Mode{memorytask.ModeNoRead, memorytask.ModeNoWrite} {
+
 		controller, err := newController(mode)
 		if err != nil {
 			t.Fatalf("controller: %v", err)
@@ -58,6 +59,7 @@ func TestDelayedRecallAblations(t *testing.T) {
 		if score > 0.5 {
 			t.Fatalf("%s scored %.4f, want at most 0.5", mode, score)
 		}
+
 	}
 
 }
@@ -89,6 +91,7 @@ func TestDelayedRecallTraceAndSnapshot(t *testing.T) {
 		t.Fatalf("unexpected trace lengths")
 	}
 	for i := range first_actions {
+
 		if first_actions[i] != second_actions[i] {
 			t.Fatalf("action replay diverged at tick %d", i)
 		}
@@ -97,6 +100,7 @@ func TestDelayedRecallTraceAndSnapshot(t *testing.T) {
 				t.Fatalf("readout replay diverged at tick %d", i)
 			}
 		}
+
 	}
 	_ = final_state
 	_ = second_state
@@ -108,6 +112,7 @@ func TestDelayedRecallMultiSeedBenchmark(t *testing.T) {
 	seeds := []int64{3, 9, 21}
 	total := 0.0
 	for _, seed := range seeds {
+
 		_, _, score, err := train(memorytask.ModeMemory, seed, 50, 40, nil)
 		if err != nil {
 			t.Fatalf("seed %d: %v", seed, err)
@@ -116,6 +121,7 @@ func TestDelayedRecallMultiSeedBenchmark(t *testing.T) {
 			t.Fatalf("seed %d scored %.4f, want at least 0.625", seed, score)
 		}
 		total += score
+
 	}
 	mean := total / float64(len(seeds))
 	if mean < 0.75 {

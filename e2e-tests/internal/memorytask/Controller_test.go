@@ -21,6 +21,7 @@ func linearGenome(inputCount, outputCount int, edges [][3]float64) *neat.Genome 
 	}
 	innovation := 1
 	for _, edge := range edges {
+
 		genome.Connections = append(genome.Connections, neat.ConnectionGene{
 			Innovation: innovation,
 			In:         int(edge[0]),
@@ -29,6 +30,7 @@ func linearGenome(inputCount, outputCount int, edges [][3]float64) *neat.Genome 
 			Enabled:    true,
 		})
 		innovation++
+
 	}
 	return genome
 
@@ -123,6 +125,7 @@ func TestControllerValidationAndDeterminism(t *testing.T) {
 		t.Fatalf("Trace 2: %v", err)
 	}
 	for i := range actions1 {
+
 		if actions1[i] != actions2[i] {
 			t.Fatalf("action replay diverged at %d", i)
 		}
@@ -131,6 +134,7 @@ func TestControllerValidationAndDeterminism(t *testing.T) {
 				t.Fatalf("readout replay diverged at %d", i)
 			}
 		}
+
 	}
 	for i := range state1.Memory {
 		if state1.Memory[i] != state2.Memory[i] {

@@ -13,10 +13,12 @@ func TestAblationComparisons(t *testing.T) {
 	}
 	scores := map[string]float64{}
 	for _, row := range rows {
+
 		if row.Score < 0 || row.Score > 1 {
 			t.Fatalf("%s/%s score out of range: %v", row.Task, row.Mode, row.Score)
 		}
 		scores[row.Task+"/"+row.Mode] = row.Score
+
 	}
 	for _, key := range []string{
 		"delayed-cue/evolution",

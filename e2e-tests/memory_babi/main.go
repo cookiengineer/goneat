@@ -3,37 +3,34 @@
 // short statement/question story through the trained memory controller.
 package main
 
-import (
-	"flag"
-	"fmt"
-	"log"
-
-	demo "github.com/cookiengineer/goneat/examples/memory_babi/demo"
-)
+import demo "github.com/cookiengineer/goneat/examples/memory_babi/demo"
+import "flag"
+import "fmt"
+import "log"
 
 func main() {
 
 	seed := flag.Int64("seed", demo.DefaultConfig().Seed, "random seed")
 	epochs := flag.Int("epochs", demo.DefaultConfig().Epochs, "training epochs")
 	retrain := flag.Bool("train", false, "train from scratch instead of loading the embedded checkpoint")
-	writeCheckpoint := flag.String("write-checkpoint", "", "write the trained checkpoint JSON to this path")
+	write_checkpoint := flag.String("write-checkpoint", "", "write the trained checkpoint JSON to this path")
 	flag.Parse()
 
 	config := demo.DefaultConfig()
 	config.Seed = *seed
 	config.Epochs = *epochs
-	config.Pretrained = !*retrain
+	config.Pretrained = *retrain == false
 	session, err := demo.NewSession(config)
 	if err != nil {
 		log.Fatal(err)
 	}
-	if *retrain == true || *writeCheckpoint != "" {
+	if *retrain == true || *write_checkpoint != "" {
 		if err := session.Train(config.Epochs); err != nil {
 			log.Fatal(err)
 		}
 	}
-	if *writeCheckpoint != "" {
-		if err := session.SaveCheckpoint(*writeCheckpoint); err != nil {
+	if *write_checkpoint != "" {
+		if err := session.SaveCheckpoint(*write_checkpoint); err != nil {
 			log.Fatal(err)
 		}
 	}

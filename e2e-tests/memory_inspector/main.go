@@ -2,25 +2,22 @@
 // learned-memory inspector. It trains the same session without WebAssembly.
 package main
 
-import (
-	"flag"
-	"fmt"
-	"log"
-
-	demo "github.com/cookiengineer/goneat/examples/memory_inspector/demo"
-)
+import demo "github.com/cookiengineer/goneat/examples/memory_inspector/demo"
+import "flag"
+import "fmt"
+import "log"
 
 func main() {
 
 	seed := flag.Int64("seed", int64(1), "random seed")
 	epochs := flag.Int("epochs", 80, "training epochs")
-	traceEpisode := flag.Int("trace", 0, "episode used for the learned memory baseline")
+	trace_episode := flag.Int("trace", 0, "episode used for the learned memory baseline")
 	flag.Parse()
 
 	config := demo.DefaultConfig()
 	config.Seed = *seed
 	config.Epochs = *epochs
-	config.TraceEpisode = *traceEpisode
+	config.TraceEpisode = *trace_episode
 	session, err := demo.NewSession(config)
 	if err != nil {
 		log.Fatal(err)

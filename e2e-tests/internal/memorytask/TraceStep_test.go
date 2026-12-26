@@ -36,28 +36,30 @@ func TestTraceDetailedMatchesTrace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("TraceDetailed: %v", err)
 	}
-	if !reflect.DeepEqual(actions, detailed_actions) {
+	if reflect.DeepEqual(actions, detailed_actions) == false {
 		t.Fatalf("actions differ: %v vs %v", actions, detailed_actions)
 	}
 	if len(steps) != len(observations) {
 		t.Fatalf("got %d trace steps, want %d", len(steps), len(observations))
 	}
-	if !reflect.DeepEqual(steps[len(steps)-1].StateAfter, final_state) {
+	if reflect.DeepEqual(steps[len(steps)-1].StateAfter, final_state) == false {
 		t.Fatalf("final state differs from Trace")
 	}
 	for tick, step := range steps {
-		if !reflect.DeepEqual(step.Readout, readouts[tick]) {
+
+		if reflect.DeepEqual(step.Readout, readouts[tick]) == false {
 			t.Fatalf("tick %d readout differs: %v vs %v", tick, step.Readout, readouts[tick])
 		}
 		if len(step.Signals) != controller.Layout().Count {
 			t.Fatalf("tick %d has %d signals, want %d", tick, len(step.Signals), controller.Layout().Count)
 		}
-		if !reflect.DeepEqual(step.Observation, observations[tick]) {
+		if reflect.DeepEqual(step.Observation, observations[tick]) == false {
 			t.Fatalf("tick %d observation differs", tick)
 		}
-		if tick > 0 && !reflect.DeepEqual(steps[tick-1].StateAfter, step.StateBefore) {
+		if tick > 0 && reflect.DeepEqual(steps[tick-1].StateAfter, step.StateBefore) == false {
 			t.Fatalf("tick %d does not start from the previous final state", tick)
 		}
+
 	}
 
 }

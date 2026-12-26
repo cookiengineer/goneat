@@ -77,7 +77,7 @@ func evolve(task *benchmarks.PolynomialClassification, population *neat.Populati
 					stats.Generation, stats.SpeciesCount, stats.BestFitness, stats.AverageFitness)
 			}
 
-			if task.Solved(population.BestGenome()) {
+			if task.Solved(population.BestGenome()) == true {
 
 				solved = true
 				break
@@ -160,8 +160,10 @@ func renderCell(network *neat.Network, outputs []float64, task *benchmarks.Polyn
 
 		case predicted == actual && predicted:
 			return '#', true
+
 		case predicted == actual:
 			return '.', true
+
 		default:
 			return '!', true
 

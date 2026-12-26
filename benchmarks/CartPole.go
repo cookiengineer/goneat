@@ -104,7 +104,7 @@ func (c *CartPole) balance(network *neat.Network, initial [4]float64) (int, erro
 
 			state = stepCartPole(state, action)
 
-			if cartPoleFailed(state) {
+			if cartPoleFailed(state) == true {
 				return step + 1, nil
 			}
 

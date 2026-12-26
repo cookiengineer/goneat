@@ -104,11 +104,12 @@ func scoreRetina(solver *hyperneat.Solver) float64 {
 
 	}
 
-	if cases == 0 {
+	if cases != 0 {
+
+		return 1 / (1 + error_sum/cases)
+	} else {
 		return 0
 	}
-
-	return 1 / (1 + error_sum/cases)
 
 }
 

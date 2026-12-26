@@ -1,7 +1,6 @@
 package main
 
 import "github.com/cookiengineer/goneat/engine/neat"
-import "github.com/cookiengineer/goneat/simulation"
 import "context"
 import "encoding/json"
 import "fmt"
@@ -20,34 +19,6 @@ func PongOptions(population_size int, seed int64) neat.Options {
 	options.Elitism = 1
 	options.StagnationLimit = 0
 	return options
-
-}
-
-// NewPongSimulation builds a ready-to-run Pong training simulation.
-func NewPongSimulation(population_size, max_ticks int, seed int64) (*simulation.Simulation, *PongWorld, error) {
-
-	population, err := neat.NewPopulation(PongOptions(population_size, seed))
-
-	if err == nil {
-
-		world := NewPongWorld(population_size, max_ticks)
-		sim, sim_err := simulation.NewSimulation(world, population, simulation.Options{
-			Ticks:  max_ticks,
-			DT:     1.0 / 60.0,
-			Seed:   seed,
-			Runner: simulation.ChannelRunner{},
-			Reward: PongReward,
-		})
-
-		if sim_err == nil {
-			return sim, world, nil
-		} else {
-			return nil, nil, sim_err
-		}
-
-	} else {
-		return nil, nil, err
-	}
 
 }
 

@@ -1,21 +1,20 @@
 package main_test
 
-import (
-	"encoding/json"
-	"reflect"
-	"strings"
-	"testing"
-
-	demo "github.com/cookiengineer/goneat/examples/memory_babi/demo"
-)
+import demo "github.com/cookiengineer/goneat/examples/memory_babi/demo"
+import "encoding/json"
+import "reflect"
+import "strings"
+import "testing"
 
 func pretrainedSession(t *testing.T) *demo.Session {
+
 	t.Helper()
 	session, err := demo.NewSession(demo.DefaultConfig())
 	if err != nil {
 		t.Fatalf("new pretrained session: %v", err)
 	}
 	return session
+
 }
 
 func TestPretrainedModelState(t *testing.T) {
@@ -59,6 +58,7 @@ func TestStatementSynonymCanonicalization(t *testing.T) {
 	}
 	var expected []int
 	for index, text := range inputs {
+
 		parsed, err := demo.ParseSentence(text)
 		if err != nil {
 			t.Fatalf("parse %q: %v", text, err)
@@ -68,11 +68,13 @@ func TestStatementSynonymCanonicalization(t *testing.T) {
 		}
 		if index == 0 {
 			expected = parsed.Tokens
-		} else if !reflect.DeepEqual(parsed.Tokens, expected) {
+		} else if reflect.DeepEqual(parsed.Tokens, expected) == false {
 			t.Fatalf("%q tokens=%v, want %v", text, parsed.Tokens, expected)
 		}
+
 	}
 	for _, text := range []string{"Where is Mary?", "Where is Mary now", "Where did Mary go?", "Where did Mary go to"} {
+
 		parsed, err := demo.ParseSentence(text)
 		if err != nil {
 			t.Fatalf("parse %q: %v", text, err)
@@ -80,8 +82,9 @@ func TestStatementSynonymCanonicalization(t *testing.T) {
 		if parsed.Kind != demo.InputQuestion {
 			t.Fatalf("%q kind=%q, want question", text, parsed.Kind)
 		}
+
 	}
-	if _, err := demo.ParseSentence("Susan went to the kitchen."); err == nil || !strings.Contains(err.Error(), "Mary") {
+	if _, err := demo.ParseSentence("Susan went to the kitchen."); err == nil || strings.Contains(err.Error(), "Mary") == false {
 		t.Fatalf("unknown person error = %v", err)
 	}
 	if _, err := demo.ParseSentence("Mary flew to the moon."); err == nil {
@@ -109,6 +112,7 @@ func TestInteractiveStoryHistoryAndUndo(t *testing.T) {
 		t.Fatalf("history has %d entries, want %d", len(state.History), len(sentences))
 	}
 	for index, entry := range state.History {
+
 		if entry.Index != index {
 			t.Fatalf("history[%d].Index=%d", index, entry.Index)
 		}
@@ -118,9 +122,10 @@ func TestInteractiveStoryHistoryAndUndo(t *testing.T) {
 		if len(entry.Steps) != 1 {
 			t.Fatalf("history[%d] has %d sentence steps, want 1", index, len(entry.Steps))
 		}
-		if index > 0 && !reflect.DeepEqual(state.History[index-1].After, entry.Before) {
+		if index > 0 && reflect.DeepEqual(state.History[index-1].After, entry.Before) == false {
 			t.Fatalf("history[%d] does not start from previous turn state", index)
 		}
+
 	}
 	if len(state.History[0].ChangedCells) == 0 {
 		t.Fatalf("first statement did not change memory cells")
@@ -137,18 +142,22 @@ func TestInteractiveStoryHistoryAndUndo(t *testing.T) {
 	}
 	for _, fact := range state.Facts {
 		switch fact.PersonName {
+
 		case "Mary":
 			if fact.Known != true || fact.PlaceName != "office" {
 				t.Fatalf("Mary fact=%+v", fact)
 			}
+
 		case "John":
 			if fact.Known != true || fact.PlaceName != "garden" {
 				t.Fatalf("John fact=%+v", fact)
 			}
+
 		default:
 			if fact.Known == true {
 				t.Fatalf("unexpected known fact %+v", fact)
 			}
+
 		}
 	}
 
@@ -171,7 +180,7 @@ func TestInteractiveStoryHistoryAndUndo(t *testing.T) {
 	if last.Answer == nil || last.Answer.PredictedName != "kitchen" || last.Answer.TruthName != "kitchen" || last.Answer.Correct != true {
 		t.Fatalf("answer after undo=%+v", last.Answer)
 	}
-	if !reflect.DeepEqual(last.Before, state.History[2].Before) {
+	if reflect.DeepEqual(last.Before, state.History[2].Before) == false {
 		t.Fatalf("undo replay did not restore the prior memory state")
 	}
 
@@ -203,7 +212,7 @@ func TestRestartClearsMemoryAndFacts(t *testing.T) {
 		t.Fatalf("submit after restart: %v", err)
 	}
 	state = session.State()
-	if !reflect.DeepEqual(state.History[0].Before, first_before) {
+	if reflect.DeepEqual(state.History[0].Before, first_before) == false {
 		t.Fatalf("restart did not restore the unit's initial memory state")
 	}
 
@@ -233,7 +242,7 @@ func TestUndoReplayMatchesDirectStory(t *testing.T) {
 	if err := direct.Submit("Where is Mary?"); err != nil {
 		t.Fatalf("direct query: %v", err)
 	}
-	if !reflect.DeepEqual(undone.State().History, direct.State().History) {
+	if reflect.DeepEqual(undone.State().History, direct.State().History) == false {
 		t.Fatalf("undo replay history differs from direct story")
 	}
 
@@ -272,7 +281,7 @@ func TestCheckpointRoundTrip(t *testing.T) {
 	if err := fresh.Submit("Mary went to the kitchen."); err != nil {
 		t.Fatalf("fresh submit: %v", err)
 	}
-	if !reflect.DeepEqual(session.State().History[0].After, fresh.State().History[0].After) {
+	if reflect.DeepEqual(session.State().History[0].After, fresh.State().History[0].After) == false {
 		t.Fatalf("checkpoint did not reproduce inference state")
 	}
 
@@ -292,7 +301,7 @@ func TestInvalidInputKeepsStoryUnchanged(t *testing.T) {
 	if len(after.History) != len(before.History) {
 		t.Fatalf("invalid input changed history")
 	}
-	if !reflect.DeepEqual(after.History[0].After, before.History[0].After) {
+	if reflect.DeepEqual(after.History[0].After, before.History[0].After) == false {
 		t.Fatalf("invalid input changed memory state")
 	}
 

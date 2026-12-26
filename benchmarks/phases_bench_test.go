@@ -9,20 +9,28 @@ func phaseComparisonMaxGenerations(task Task) int {
 
 	case "parity2":
 		return 100
+
 	case "parity3":
 		return 200
+
 	case "parity4":
 		return 300
+
 	case "mux6":
 		return 200
+
 	case "cartpole":
 		return 50
+
 	case "cubic":
 		return 400
+
 	case "quintic":
 		return 300
+
 	case "septic":
 		return 300
+
 	default:
 		return 200
 
@@ -74,7 +82,7 @@ func BenchmarkPhaseComparison(b *testing.B) {
 						total_generations += result.Generations
 						total_fitness += result.BestFitness
 
-						if result.Solved {
+						if result.Solved == true {
 							solved++
 						}
 

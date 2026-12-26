@@ -115,7 +115,7 @@ func evolve(population *neat.Population) {
 
 			autosave(population)
 
-			if XORSolved(population.BestGenome()) {
+			if XORSolved(population.BestGenome()) == true {
 
 				fmt.Printf("solved in generation %d\n", population.Generation())
 				break

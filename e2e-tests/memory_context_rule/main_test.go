@@ -33,6 +33,7 @@ func TestContextRuleMemorylessBounded(t *testing.T) {
 func TestContextRuleAblations(t *testing.T) {
 
 	for _, mode := range []memorytask.Mode{memorytask.ModeNoRead, memorytask.ModeNoWrite} {
+
 		_, _, score, err := train(mode, 13, 30, 40, nil)
 		if err != nil {
 			t.Fatalf("train %s: %v", mode, err)
@@ -40,6 +41,7 @@ func TestContextRuleAblations(t *testing.T) {
 		if score > 0.75 {
 			t.Fatalf("%s scored %.4f, want at most 0.75", mode, score)
 		}
+
 	}
 
 }

@@ -47,7 +47,7 @@ func RunSearch(config RunConfig) (RunResult, error) {
 					result.BestFitness = stats.BestFitness
 				}
 
-				if task.Solved(population.BestGenome()) {
+				if task.Solved(population.BestGenome()) == true {
 
 					result.Solved = true
 					result.Generations = generation + 1
