@@ -133,7 +133,7 @@ func (b *NEATBrain) SetWeights(weights []float64) error {
 		return nil
 
 	} else {
-		return fmt.Errorf("NEATBrain.SetWeights: expected %d weights, got %d", len(ordered), len(weights))
+		return fmt.Errorf("NEATBrain.SetWeights: Expected %d weights, got %d", len(ordered), len(weights))
 	}
 
 }

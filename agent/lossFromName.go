@@ -8,10 +8,12 @@ func lossFromName(name string) (backprop.Loss, error) {
 
 	case "", lossMSE:
 		return backprop.MSELoss{}, nil
+
 	case lossCrossEntropy:
 		return backprop.CrossEntropyLoss{}, nil
+
 	default:
-		return nil, fmt.Errorf("agent.lossFromName: unknown loss %q", name)
+		return nil, fmt.Errorf("agent.LossFromName: Unknown loss %q", name)
 
 	}
 }

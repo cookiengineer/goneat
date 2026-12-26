@@ -7,6 +7,7 @@ func lossName(loss backprop.Loss) string {
 
 	case backprop.CrossEntropyLoss:
 		return lossCrossEntropy
+
 	default:
 		return lossMSE
 

@@ -7,7 +7,7 @@ func enabledConnectionsByInnovation(genome *neat.Genome) []int {
 
 	indices := make([]int, 0, len(genome.Connections))
 	for index, connection := range genome.Connections {
-		if connection.Enabled {
+		if connection.Enabled == true {
 			indices = append(indices, index)
 		}
 	}
