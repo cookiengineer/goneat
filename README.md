@@ -18,7 +18,7 @@ based format that the world of NEAT/HyperNEAT uses.
 
 |                                                                                                                     |                                                                                                           |
 |:-------------------------------------------------------------------------------------------------------------------:|:---------------------------------------------------------------------------------------------------------:|
-| ![GoNEAT Point Classifier](examples/point_classifier/screenshot.png)<br>**Point Classifier Example**                | ![GoNEAT Story Memory](examples/memory_babi/screenshot.png)<br>**Story Memory**                           |
+| ![GoNEAT Point Classifier](examples/point_classifier/screenshot.png)<br>**Point Classifier**                        | ![GoNEAT Story Memory](examples/memory_babi/screenshot.png)<br>**Story Memory**                           |
 | ![GoNEAT Memory Inspector](examples/memory_inspector/screenshot-01.png)<br>**CPPN Memory Controller and Projector** | ![GoNEAT Memory Inspector](examples/memory_inspector/screenshot-02.png)<br>**Memory Inspector and Query** |
 
 ## Prerequisites
@@ -50,7 +50,7 @@ can express as sensors and controls.
 - `engine/neat` implements genomes, historical innovation tracking (including
   homologous node splits), phenotype networks, paper-faithful crossover,
   speciation/fitness sharing/stagnation, population/epochs, and phased
-  searching. It is feed-forward-only by design; optional heterogeneous node
+  searching. It is feed-forward-only by design. Optional heterogeneous node
   activations and phased search are extensions.
 - `engine/backprop` is the differentiable graph over an evolved genome, with
   MSE / cross-entropy losses and SGD+momentum / RMSProp optimizers. NEAT grows
@@ -102,7 +102,7 @@ go run ./e2e-tests/memory_ablation
 ```
 
 Reusable memory wiring, BPTT and CPPN projections live in public subpackages of
-`engine/memory`; see [docs/memory.md](docs/memory.md).
+`engine/memory`. See [docs/memory.md](docs/memory.md) for details.
 
 ## Usage: Library
 
