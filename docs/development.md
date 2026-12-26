@@ -33,7 +33,9 @@ make bench-xor  # training correctness/efficiency (loss + optimizer comparison)
 make bench-phases # phase comparison over standard benchmarks (slow)
 ```
 
-There is no external linter configured; `gofmt` + `go vet` are the gate.
+Run `gorify .` for the code-style rules; the paired
+`engine/vector/vector_scalar.go` / `engine/vector/vector_simd.go` build-tag
+files are the documented exception. `gofmt`, `go vet` and tests are the gate.
 
 ## Conventions
 
@@ -47,12 +49,13 @@ There is no external linter configured; `gofmt` + `go vet` are the gate.
   `*random.Rand` so runs are reproducible.
 - Determinism: `InlineRunner` and `ChannelRunner` must produce identical
   results for the same seed.
-- `engine/backprop/xor_*_test.go` is the training proof/regression harness:
-  deterministic XOR training tests plus benchmarks reporting
-  `iters/op`, `final_loss` and `solve_rate`. Run `make bench-xor` before and
-  after training-related changes and compare.
+- `engine/backprop/Trainer_test.go` and `engine/backprop/xor_bench_test.go`
+  are the training proof/regression harness: deterministic XOR training tests
+  in `Trainer_test.go` plus benchmarks reporting `iters/op`, `final_loss` and
+  `solve_rate`. Run `make bench-xor` before and after training-related changes
+  and compare.
 - HyperNEAT supports two gradient paths: `agent.NewHyperNeatBrain` trains
-  substrate weights; `hyperneat.CppnTrainer` differentiates substrate loss back
+  substrate weights; `hyperneat.CPPNTrainer` differentiates substrate loss back
   into the CPPN.
 - External memory lives in `engine/memory`; NEAT controller wiring, sequence
   BPTT, hybrid search, CPPN projection, and offline bidirectional helpers live
@@ -62,8 +65,10 @@ There is no external linter configured; `gofmt` + `go vet` are the gate.
 - Memory changes should preserve finite-difference gradient checks for
   projector/layer norm, single/multi-write, sequence BPTT, and temporal-link
   modes, and keep the memory ablation example passing.
-- Phased Searching lives in `engine/neat/phase.go`: phases Default
-  (complexify), Prune (simplify), Backprop and Hybrid. `Options.Phases` selects
+- Phased Searching lives in `engine/neat/Phase.go` with options in
+  `PhaseOptions.go` and controller state in `phaseController.go`: phases
+  Default (complexify), Prune (simplify), Backprop and Hybrid.
+  `Options.Phases` selects
   a fixed mode or a cycling schedule; `PhaseTrainer` is injected so
   `engine/neat` never imports `engine/backprop`.
 - Standard comparison tasks and the phase benchmark live in `benchmarks/`.
@@ -91,5 +96,5 @@ e2e-tests/         xor, pong, hyperneat, hyperneat_gradient, parabola,
                   point_classifier, memory_inspector, memory_babi
 e2e-tests/internal/memorytask  task-specific memory scenario helpers
 benchmarks/       parity, multiplexer, cartpole, polynomial, phase comparison
-docs/             architecture, implementation, testing, memory, development
+docs/             architecture, implementation, testing, memory, development, codestyle
 ```

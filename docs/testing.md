@@ -22,8 +22,9 @@ make bench-vector # vector kernel benchmarks (scalar + SIMD)
 make cover        # coverage profile
 ```
 
-`gofmt`, `go vet` and `go test` are the quality gate. There is no external
-linter.
+`gofmt`, `go vet` and `go test` are the quality gate. `gorify .` checks the
+code-style rules; the paired `engine/vector/vector_scalar.go` /
+`vector_simd.go` build-tag files are the documented exception.
 
 ---
 
@@ -59,7 +60,7 @@ go test -run 'TestCPPNTrainer' -v ./engine/hyperneat/
 
 ### Training actually works: the XOR harness
 
-`engine/backprop/xor_training_test.go` is the canonical proof that gradient
+`engine/backprop/Trainer_test.go` is the canonical proof that gradient
 training works. It trains a small `2 -> 4(tanh) -> 1(sigmoid)` network on XOR,
 which is not linearly separable and therefore cannot be solved without a hidden
 layer.
@@ -76,7 +77,7 @@ layer.
 
 ### Gradient math: numerical checks
 
-`engine/backprop/backprop_test.go` compares analytic gradients against central
+`engine/backprop/Graph_test.go` compares analytic gradients against central
 finite differences for every connection of a small genome. `engine/hyperneat`
 does the same for CPPN gradients (`TestCPPNTrainerGradientDirection`), which
 validates the chain rule through the substrate and link-expression function.
@@ -179,7 +180,7 @@ This reports:
   `final_loss` and `accuracy`.
 - `BenchmarkPopulationSolvesXOR` - evolutionary search, reporting
   `generations/op` and `solve_rate`.
-- `BenchmarkSubstrateTrainStep` / `BenchmarkCppnTrainStep` - HyperNEAT gradient
+- `BenchmarkSubstrateTrainStep` / `BenchmarkCPPNTrainStep` - HyperNEAT gradient
   step costs.
 
 Custom metrics are read as: lower `iters/op`/`generations/op` is faster
@@ -288,6 +289,7 @@ activations.
 
 ## 6. Writing new tests
 
+- Name test files after the source file they exercise, for example `Genome_test.go`.
 - Prefer table-driven tests and deterministic seeds.
 - For randomness, construct `random.New(seed)`; never use `math/rand`.
 - Assert determinism where it matters: run twice and compare serialized output.

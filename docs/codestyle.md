@@ -159,16 +159,15 @@ that return a type are named `<Type>From<Source>`, never bare
 ```go
 NewGenome(...)
 ParseActivation(...)
-ActivationFromText(...) // not FromText(...)
-TrainerFromState(...)
-PointFromCoordinates(...)
+ParsePopulation(...)
+TrainerFromState(...) // not FromState(...)
 ```
 
 Type names are spelled-out words. Do not collapse a sequence of words into
 initials: use `type Color struct`, not `type RGBA struct`. Established
 initialisms are allowed when they are conventional and unambiguous: `URL`,
 `HTTP`, `ID`, `IP`, `API`, `JSON`, `YAML`, `ASCII`, `ANSI`, `TTY`, `UI`,
-`OS`, `CPU`, `NEAT`, `HyperNEAT`, `CPPN`, `SIMD`, `XOR`, `PCG32`.
+`OS`, `CPU`, `NEAT`, `HyperNEAT`, `CPPN`, `SGD`, `SIMD`, `XOR`, `PCG32`.
 
 Use one receiver name per type across all of its methods.
 
@@ -278,20 +277,19 @@ if err == nil {
 - All methods of a type live in that type's file, whether the receiver is a
   pointer or a value.
 - Constructors and parsers are part of the type they build and live in the
-  returned type's file: `NewGenome`, `ParseGenome` and `GenomeFromJSON` all
-  live in `Genome.go`.
+  returned type's file: `NewGenome` and `NewSeededGenome` live in `Genome.go`,
+  and `ParseActivation` lives in `ActivationType.go`.
 - Every other free function lives in its own file named exactly after the
   function: `func CompatibilityDistance(...)` lives in
   `CompatibilityDistance.go`.
 - Every other type lives in its own file named exactly after the type:
   `type Species struct` lives in `Species.go`.
-- Unexported implementation-detail types may live in the file of the type that
-  owns them, for example a private `phaseController` struct in `Phase.go`. If a
-  helper type is shared by more than one primary type, give it its own
-  lowercase file.
+- Unexported implementation-detail types live in their own lowercase file
+  named after the type, for example `type phaseController struct` lives in
+  `phaseController.go`.
 - Unexported helpers that operate on types from the same package use a
-  lowercase name and a matching lowercase file, for example
-  `newSpecies.go`.
+  lowercase name and a matching lowercase file, for example `reaches` lives in
+  `reaches.go`.
 - When a package grows multiple related implementations (`Foo`, `Bar`, ...),
   group them into a subpackage, each in its own `Foo.go` and `Bar.go`, not as
   loose files beside each other.
@@ -311,8 +309,8 @@ if err == nil {
   file that owns the data, ideally one `init()` per file.
 
 ```text
-engine/neat/Genome.go                 // type Genome, NewGenome, ParseGenome, methods
-engine/neat/Species.go                // type Species
+engine/neat/Genome.go                 // type Genome, NewGenome, NewSeededGenome, methods
+engine/neat/Species.go                // type Species, newSpecies
 engine/neat/CompatibilityDistance.go  // free function
 engine/random/Rand.go                 // type Rand, New, methods
 adapter/Vectorizer.go                 // type Vectorizer, NewVectorizer, methods
@@ -320,8 +318,8 @@ agent/Agent.go                        // type Agent, methods
 ```
 
 Test files follow the same spelling as the file they exercise and keep the
-`_test.go` suffix, for example `Genome_test.go`. Tests that cover several types
-can use a descriptive lowercase name.
+`_test.go` suffix, for example `Genome_test.go`. Every `_test.go` file maps to a
+source file with the same basename.
 
 ## Functions and Helpers
 
@@ -411,7 +409,12 @@ make vet;
 make test;
 make test-race;
 make test-simd;
+gorify .;
 ```
+
+`gorify .` enforces these rules. The paired build-tag files
+`engine/vector/vector_scalar.go` and `engine/vector/vector_simd.go` are the
+documented exception.
 
 Do not reformat unrelated files. A diff should remain focused on the change
 being made.

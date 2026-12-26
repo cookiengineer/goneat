@@ -305,7 +305,7 @@ brain, err := agent.NewHyperNeatBrain(solver, trainer, backprop.MSELoss{})
 To train the CPPN weights from substrate loss:
 
 ```go
-cppnTrainer, err := hyperneat.NewCppnTrainer(cppn, layout, substrateOptions, trainer, backprop.MSELoss{})
+cppnTrainer, err := hyperneat.NewCPPNTrainer(cppn, layout, substrateOptions, trainer, backprop.MSELoss{})
 for epoch := 0; epoch < 150; epoch++ {
     for _, sample := range dataset {
         cppnTrainer.Learn(sample.Inputs, sample.Targets, 1)
@@ -507,10 +507,10 @@ endpoints.
 
 ```go
 // Periodic checkpoints while training.
-simulation.SetAutoSave("run_snapshot.json", 5)
+sim.SetAutoSave("run_snapshot.json", 5)
 
 // Or manually:
-if err := simulation.SaveTo("run_snapshot.json"); err != nil {
+if err := sim.SaveTo("run_snapshot.json"); err != nil {
     log.Fatal(err)
 }
 

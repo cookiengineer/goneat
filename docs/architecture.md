@@ -252,7 +252,7 @@ There are two gradient paths over HyperNEAT:
 
 - `agent.NewHyperNeatBrain(solver, ...)` trains the **substrate's** connection
   weights with ordinary backprop.
-- `hyperneat.NewCppnTrainer(cppn, layout, options, ...)` differentiates the
+- `hyperneat.NewCPPNTrainer(cppn, layout, options, ...)` differentiates the
   substrate loss back into the **CPPN** that generated it, using the chain rule
   through the link-expression function and `Graph.AccumulateOutputGradient`.
 
