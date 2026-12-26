@@ -37,11 +37,12 @@ go run ./examples/point_classifier -serve
 The server binds to `127.0.0.1:8080` by default. Override the address or public
 directory with `-addr` and `-public`.
 
-You can also run the headless host fallback:
+The native smoke harness and Go-side tests live with the other end-to-end
+scenarios:
 
 ```sh
-go run ./examples/point_classifier -preset xor -generations 30;
-go test ./examples/point_classifier;
+go run ./e2e-tests/point_classifier -preset xor -generations 30
+go test ./e2e-tests/point_classifier
 ```
 
 ## WASM bridge

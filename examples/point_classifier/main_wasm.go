@@ -9,13 +9,15 @@ import (
 	"encoding/json"
 	"errors"
 	"syscall/js"
+
+	demo "github.com/cookiengineer/goneat/examples/point_classifier/demo"
 )
 
 type apiResponse struct {
-	OK    bool          `json:"ok"`
-	Error string        `json:"error,omitempty"`
-	State *SessionState `json:"state,omitempty"`
-	Grid  *gridResponse `json:"grid,omitempty"`
+	OK    bool               `json:"ok"`
+	Error string             `json:"error,omitempty"`
+	State *demo.SessionState `json:"state,omitempty"`
+	Grid  *gridResponse      `json:"grid,omitempty"`
 }
 
 type gridResponse struct {
@@ -25,7 +27,7 @@ type gridResponse struct {
 }
 
 type jsBridge struct {
-	session *Session
+	session *demo.Session
 }
 
 func (b *jsBridge) invoke(method func([]js.Value) (apiResponse, error), args []js.Value) (result string) {
@@ -84,13 +86,13 @@ func (b *jsBridge) addPoint(x, y, label float64) (apiResponse, error) {
 
 func (b *jsBridge) create(args []js.Value) (apiResponse, error) {
 
-	config := DefaultConfig()
+	config := demo.DefaultConfig()
 	if len(args) > 0 && args[0].Type() == js.TypeString && args[0].String() != "" {
 		if err := json.Unmarshal([]byte(args[0].String()), &config); err != nil {
 			return apiResponse{}, err
 		}
 	}
-	session, err := NewSession(config)
+	session, err := demo.NewSession(config)
 	if err != nil {
 		return apiResponse{}, err
 	}
@@ -107,7 +109,7 @@ func (b *jsBridge) setConfig(args []js.Value) (apiResponse, error) {
 	if len(args) == 0 {
 		return apiResponse{}, errors.New("setConfig requires a JSON configuration object")
 	}
-	var config Config
+	var config demo.Config
 	if err := json.Unmarshal([]byte(args[0].String()), &config); err != nil {
 		return apiResponse{}, err
 	}
@@ -126,7 +128,7 @@ func (b *jsBridge) setDataset(args []js.Value) (apiResponse, error) {
 	if len(args) == 0 {
 		return apiResponse{}, errors.New("setDataset requires a dataset name")
 	}
-	if err := b.session.SetPreset(args[0].String(), defaultPresetPoints); err != nil {
+	if err := b.session.SetPreset(args[0].String(), demo.DefaultPresetPoints); err != nil {
 		return apiResponse{}, err
 	}
 	return b.stateResponse()
@@ -162,7 +164,7 @@ func (b *jsBridge) backprop(args []js.Value) (apiResponse, error) {
 	if b.session == nil {
 		return apiResponse{}, errors.New("session is not initialized")
 	}
-	iterations := b.session.config.BackpropIterations
+	iterations := b.session.Config().BackpropIterations
 	if len(args) > 0 && args[0].Type() == js.TypeNumber {
 		iterations = args[0].Int()
 	}

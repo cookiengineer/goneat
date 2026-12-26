@@ -1,7 +1,7 @@
 GO ?= go
 GOEXPERIMENT ?= simd
 
-.PHONY: all fmt vet test test-race test-simd bench bench-simd bench-xor bench-phases bench-vector cover tidy clean
+.PHONY: all fmt vet test test-e2e test-race test-simd bench bench-simd bench-xor bench-phases bench-vector cover tidy clean
 
 all: fmt vet test
 
@@ -13,6 +13,9 @@ vet:
 
 test:
 	$(GO) test ./...
+
+test-e2e:
+	$(GO) test ./e2e-tests/...
 
 test-race:
 	$(GO) test -race ./...
@@ -32,8 +35,8 @@ bench-simd:
 # the HyperNEAT substrate/CPPN gradient steps. Run repeatedly and compare with
 # `go test -bench='XOR|TrainStep' -count=5` to track whether changes improve or
 # worsen training.
-bench-xor:
-	$(GO) test -bench='XOR|TrainStep' -benchmem -benchtime=1s ./engine/backprop/ ./engine/hyperneat/ ./examples/xor/
+bench-xor: 
+	$(GO) test -bench='XOR|TrainStep' -benchmem -benchtime=1s ./engine/backprop/ ./engine/hyperneat/ ./e2e-tests/xor/
 
 bench-vector:
 	$(GO) test -bench=. -benchmem ./engine/vector/...

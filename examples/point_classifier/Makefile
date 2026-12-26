@@ -2,7 +2,7 @@ GO ?= go
 PUBLIC_DIR := public
 WASM_OUT := $(PUBLIC_DIR)/point_classifier.wasm
 WASM_EXEC := $(PUBLIC_DIR)/wasm_exec.js
-GO_SOURCES := $(wildcard *.go)
+GO_SOURCES := $(shell find . -name '*.go' -not -name '*_test.go')
 
 .PHONY: build serve test clean
 
