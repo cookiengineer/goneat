@@ -6,13 +6,18 @@ package hyperneat
 // source-specific ES-HyperNEAT discovery.
 func DiscoverHiddenPoints(cppn *CPPN, options ESEvolvableOptions) ([]Point, error) {
 
-	if cppn == nil {
+	if cppn != nil {
+
+		points, err := discoverQuadtreePoints(cppnScalarQuery(cppn, Point{}), options)
+		if err == nil {
+
+			return uniquePoints(points), nil
+		} else {
+			return nil, err
+		}
+
+	} else {
 		return nil, nil
 	}
-	points, err := discoverQuadtreePoints(cppnScalarQuery(cppn, Point{}), options)
-	if err != nil {
-		return nil, err
-	}
-	return uniquePoints(points), nil
 
 }

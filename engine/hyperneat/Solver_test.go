@@ -1,14 +1,11 @@
 package hyperneat
 
-import (
-	"encoding/json"
-	"math"
-	"reflect"
-	"testing"
-
-	"github.com/cookiengineer/goneat/engine/backprop"
-	"github.com/cookiengineer/goneat/engine/neat"
-)
+import "github.com/cookiengineer/goneat/engine/backprop"
+import "github.com/cookiengineer/goneat/engine/neat"
+import "encoding/json"
+import "math"
+import "reflect"
+import "testing"
 
 func TestFixedGridIncludesDirectInputOutputLinks(t *testing.T) {
 
@@ -117,6 +114,7 @@ func TestCPPNSupports2DCoordinates(t *testing.T) {
 }
 
 func leoCPPNGenome() *neat.Genome {
+
 	nodes := []neat.NodeGene{}
 	for i := 0; i < 6; i++ {
 		nodes = append(nodes, neat.NodeGene{ID: i, Type: neat.NodeInput, Activation: neat.ActivationLinear})
@@ -133,9 +131,11 @@ func leoCPPNGenome() *neat.Genome {
 		{Innovation: 4, In: 3, Out: 7, Weight: 0.3, Enabled: true},
 	}
 	return &neat.Genome{ID: 2, Nodes: nodes, Connections: connections}
+
 }
 
 func leoDatasetLoss(t *testing.T, cppn *CPPN, options Options, layout SubstrateLayout, inputs, targets []float64) float64 {
+
 	t.Helper()
 	solver, err := NewSolver(layout, cppn, options)
 	if err != nil {
@@ -150,6 +150,7 @@ func leoDatasetLoss(t *testing.T, cppn *CPPN, options Options, layout SubstrateL
 		t.Fatalf("loss: %v", err)
 	}
 	return loss
+
 }
 
 func TestCPPNTrainerLEOGradientDirection(t *testing.T) {
@@ -176,6 +177,7 @@ func TestCPPNTrainerLEOGradientDirection(t *testing.T) {
 	gradients := trainer.cppnGraph.WeightGradients()
 	const epsilon = 1e-5
 	for _, connection := range cppn.Genome().Connections {
+
 		gradient := gradients[connection.Innovation]
 		index := cppn.Genome().ConnectionIndex(connection.Innovation)
 		original := cppn.Genome().Connections[index].Weight
@@ -188,6 +190,7 @@ func TestCPPNTrainerLEOGradientDirection(t *testing.T) {
 		if math.Abs(gradient-numeric) > 1e-4 {
 			t.Fatalf("LEO gradient mismatch for innovation %d: analytic %v numeric %v", connection.Innovation, gradient, numeric)
 		}
+
 	}
 
 }
@@ -299,7 +302,7 @@ func TestESDiscoveryDependsOnSourceCoordinate(t *testing.T) {
 	if len(left) == 0 || len(right) == 0 {
 		t.Fatal("synthetic CPPN discovered no points")
 	}
-	if reflect.DeepEqual(left, right) {
+	if reflect.DeepEqual(left, right) == true {
 		t.Fatalf("source coordinate had no effect on quadtree discovery")
 	}
 
@@ -334,11 +337,13 @@ func TestDiscoverESSubstrateIsSparseAndDeterministic(t *testing.T) {
 	// Verify hidden-hidden edges respect feed-forward Y ordering.
 	for _, edge := range first.Edges {
 		if edge.SourceType == NodeHidden && edge.TargetType == NodeHidden {
+
 			source := first.HiddenPoints[edge.SourceIndex]
 			target := first.HiddenPoints[edge.TargetIndex]
 			if target.Y <= source.Y+1e-9 {
 				t.Fatalf("hidden-hidden edge is not feed-forward: %+v -> %+v", source, target)
 			}
+
 		}
 	}
 

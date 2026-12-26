@@ -25,38 +25,44 @@ func NewGridSubstrateLayout(bias_count, input_count, hidden_count, output_count 
 // NodePosition implements SubstrateLayout.
 func (g *GridSubstrateLayout) NodePosition(index int, node_type NodeType) (Point, error) {
 
-	if index < 0 {
+	if index >= 0 {
+
+		switch node_type {
+
+		case NodeBias:
+			if index < g.biasCount {
+				return Point{X: 0, Y: 0, Z: 0}, nil
+			} else {
+				return Point{}, errors.New("GridSubstrateLayout.NodePosition: bias index out of range")
+			}
+
+		case NodeInput:
+			if index < g.inputCount {
+				return Point{X: spread(index, g.inputCount), Y: -1, Z: 0}, nil
+			} else {
+				return Point{}, errors.New("GridSubstrateLayout.NodePosition: input index out of range")
+			}
+
+		case NodeHidden:
+			if index < g.hiddenCount {
+				return Point{X: spread(index, g.hiddenCount), Y: 0, Z: 0}, nil
+			} else {
+				return Point{}, errors.New("GridSubstrateLayout.NodePosition: hidden index out of range")
+			}
+
+		case NodeOutput:
+			if index < g.outputCount {
+				return Point{X: spread(index, g.outputCount), Y: 1, Z: 0}, nil
+			} else {
+				return Point{}, errors.New("GridSubstrateLayout.NodePosition: output index out of range")
+			}
+
+		default:
+			return Point{}, errors.New("GridSubstrateLayout.NodePosition: unknown node type")
+
+		}
+	} else {
 		return Point{}, errors.New("GridSubstrateLayout.NodePosition: negative node index")
-	}
-	switch node_type {
-
-	case NodeBias:
-		if index < g.biasCount {
-			return Point{X: 0, Y: 0, Z: 0}, nil
-		} else {
-			return Point{}, errors.New("GridSubstrateLayout.NodePosition: bias index out of range")
-		}
-	case NodeInput:
-		if index < g.inputCount {
-			return Point{X: spread(index, g.inputCount), Y: -1, Z: 0}, nil
-		} else {
-			return Point{}, errors.New("GridSubstrateLayout.NodePosition: input index out of range")
-		}
-	case NodeHidden:
-		if index < g.hiddenCount {
-			return Point{X: spread(index, g.hiddenCount), Y: 0, Z: 0}, nil
-		} else {
-			return Point{}, errors.New("GridSubstrateLayout.NodePosition: hidden index out of range")
-		}
-	case NodeOutput:
-		if index < g.outputCount {
-			return Point{X: spread(index, g.outputCount), Y: 1, Z: 0}, nil
-		} else {
-			return Point{}, errors.New("GridSubstrateLayout.NodePosition: output index out of range")
-		}
-	default:
-		return Point{}, errors.New("GridSubstrateLayout.NodePosition: unknown node type")
-
 	}
 
 }

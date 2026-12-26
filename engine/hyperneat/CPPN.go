@@ -65,10 +65,12 @@ func (c *CPPN) InputCount() int { return c.inputCount }
 
 func (c *CPPN) coordinateValues(source, target Point) []float64 {
 
-	if c.inputCount == CPPNInputs2D {
+	if c.inputCount != CPPNInputs2D {
+
+		return []float64{source.X, source.Y, source.Z, target.X, target.Y, target.Z}
+	} else {
 		return []float64{source.X, source.Y, target.X, target.Y}
 	}
-	return []float64{source.X, source.Y, source.Z, target.X, target.Y, target.Z}
 
 }
 

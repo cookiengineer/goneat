@@ -35,8 +35,10 @@ func (l *MappedEvolvableSubstrateLayout) HiddenPoints() []Point {
 
 // SetConnections installs an explicit sparse ES-HyperNEAT connectivity pattern.
 func (l *MappedEvolvableSubstrateLayout) SetConnections(edges []SubstrateEdge) {
+
 	l.connections = append([]SubstrateEdge(nil), edges...)
 	l.hasCustomConnections = true
+
 }
 
 // HasCustomConnectivity reports whether explicit connectivity was installed.
@@ -52,38 +54,44 @@ func (l *MappedEvolvableSubstrateLayout) Connections() ([]SubstrateEdge, error) 
 // NodePosition implements SubstrateLayout.
 func (l *MappedEvolvableSubstrateLayout) NodePosition(index int, node_type NodeType) (Point, error) {
 
-	if index < 0 {
+	if index >= 0 {
+
+		switch node_type {
+
+		case NodeBias:
+			if index == 0 {
+				return Point{X: 0, Y: 0, Z: 0}, nil
+			} else {
+				return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: only one bias supported")
+			}
+
+		case NodeInput:
+			if index < l.inputCount {
+				return Point{X: spread(index, l.inputCount), Y: -1, Z: 0}, nil
+			} else {
+				return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: input index out of range")
+			}
+
+		case NodeHidden:
+			if index < len(l.hiddenPoints) {
+				return l.hiddenPoints[index], nil
+			} else {
+				return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: hidden index out of range")
+			}
+
+		case NodeOutput:
+			if index < l.outputCount {
+				return Point{X: spread(index, l.outputCount), Y: 1, Z: 0}, nil
+			} else {
+				return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: output index out of range")
+			}
+
+		default:
+			return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: unknown node type")
+
+		}
+	} else {
 		return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: negative node index")
-	}
-	switch node_type {
-
-	case NodeBias:
-		if index == 0 {
-			return Point{X: 0, Y: 0, Z: 0}, nil
-		} else {
-			return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: only one bias supported")
-		}
-	case NodeInput:
-		if index < l.inputCount {
-			return Point{X: spread(index, l.inputCount), Y: -1, Z: 0}, nil
-		} else {
-			return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: input index out of range")
-		}
-	case NodeHidden:
-		if index < len(l.hiddenPoints) {
-			return l.hiddenPoints[index], nil
-		} else {
-			return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: hidden index out of range")
-		}
-	case NodeOutput:
-		if index < l.outputCount {
-			return Point{X: spread(index, l.outputCount), Y: 1, Z: 0}, nil
-		} else {
-			return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: output index out of range")
-		}
-	default:
-		return Point{}, errors.New("MappedEvolvableSubstrateLayout.NodePosition: unknown node type")
-
 	}
 
 }

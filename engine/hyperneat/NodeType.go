@@ -20,12 +20,16 @@ func (t NodeType) String() string {
 
 	case NodeBias:
 		return "bias"
+
 	case NodeInput:
 		return "input"
+
 	case NodeHidden:
 		return "hidden"
+
 	case NodeOutput:
 		return "output"
+
 	default:
 		return "unknown"
 

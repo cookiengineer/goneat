@@ -7,10 +7,13 @@ func toNeatType(node_type NodeType) neat.NodeType {
 
 	case NodeBias:
 		return neat.NodeBias
+
 	case NodeInput:
 		return neat.NodeInput
+
 	case NodeOutput:
 		return neat.NodeOutput
+
 	default:
 		return neat.NodeHidden
 

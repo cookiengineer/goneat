@@ -93,7 +93,7 @@ func (t *CPPNTrainer) step(inputs, targets []float64) (float64, error) {
 	solver, err := NewSolver(t.layout, t.cppn, t.options)
 	if err == nil {
 		return t.trainFromSolver(solver, inputs, targets)
-	} else if errors.Is(err, ErrNoExpressedLinks) {
+	} else if errors.Is(err, ErrNoExpressedLinks) == true {
 		// A hard threshold can temporarily express no links. Treat this as a
 		// no-op step rather than corrupting optimizer state or aborting training.
 		return 0, nil
