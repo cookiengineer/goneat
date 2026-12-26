@@ -1,14 +1,13 @@
 package memorybabi
 
-import _ "embed"
-
-//go:embed checkpoint.json
-var embeddedCheckpointJSON []byte
-
 func applyEmbeddedCheckpoint(session *Session) error {
+
 	checkpoint, err := LoadCheckpoint(embeddedCheckpointJSON)
-	if err != nil {
+	if err == nil {
+
+		return session.ApplyCheckpoint(checkpoint)
+	} else {
 		return err
 	}
-	return session.ApplyCheckpoint(checkpoint)
+
 }
