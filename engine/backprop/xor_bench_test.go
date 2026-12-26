@@ -64,7 +64,7 @@ func BenchmarkXORConvergence(b *testing.B) {
 				result := trainXOR(config)
 				total_iterations += result.Iterations
 				total_loss += result.FinalLoss
-				if result.Solved {
+				if result.Solved == true {
 					solved++
 				}
 

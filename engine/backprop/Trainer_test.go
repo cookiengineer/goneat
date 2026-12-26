@@ -125,7 +125,7 @@ func trainXOR(config xorConfig) xorResult {
 				return xorResult{Iterations: config.MaxPasses, FinalLoss: math.Inf(1)}
 			}
 		}
-		if config.StopOnSolve {
+		if config.StopOnSolve == true {
 			if _, accuracy := evaluateXOR(network, config.Loss, outputs); accuracy == 1 {
 
 				result.Iterations = pass + 1

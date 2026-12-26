@@ -116,6 +116,7 @@ func (t *Trainer) UnmarshalJSON(data []byte) error {
 			} else {
 				return err
 			}
+
 		case "rmsprop":
 			optimizer := NewRMSProp(0, 0, 0, 0, 0)
 			if err := json.Unmarshal(state.Optimizer, optimizer); err == nil {
@@ -123,8 +124,9 @@ func (t *Trainer) UnmarshalJSON(data []byte) error {
 			} else {
 				return err
 			}
+
 		default:
-			return fmt.Errorf("Trainer.UnmarshalJSON: unknown optimizer kind %q", state.Kind)
+			return fmt.Errorf("Trainer.UnmarshalJSON: Unknown optimizer kind %q", state.Kind)
 
 		}
 		t.weightRange = state.WeightRange
@@ -154,6 +156,7 @@ func (t *Trainer) SetRate(rate float64) {
 
 	case *SGD:
 		optimizer.Rate = rate
+
 	case *RMSProp:
 		optimizer.Rate = rate
 
@@ -167,6 +170,7 @@ func (t *Trainer) Rate() float64 {
 
 	case *SGD:
 		return optimizer.Rate
+
 	case *RMSProp:
 		return optimizer.Rate
 

@@ -49,7 +49,7 @@ func (g *Graph) Forward(inputs []float64) ([]float64, error) {
 		for index, id := range g.network.InputIDs() {
 			g.values[id] = inputs[index]
 		}
-		if bias, ok := g.network.Genome().BiasID(); ok {
+		if bias, ok := g.network.Genome().BiasID(); ok == true {
 			g.values[bias] = 1
 		}
 
