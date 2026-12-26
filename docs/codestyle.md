@@ -295,8 +295,9 @@ if err == nil {
 - When a package grows multiple related implementations (`Foo`, `Bar`, ...),
   group them into a subpackage, each in its own `Foo.go` and `Bar.go`, not as
   loose files beside each other.
-- Test fixtures under `testdata/` and small helpers inside `examples/*/main.go`
-  are exempt from the one-implementation-per-file rule.
+- Test fixtures under `testdata/` and small helpers inside interactive demo or
+  e2e scenario `main.go` files are exempt from the
+  one-implementation-per-file rule.
 - Platform-specific files keep their `_GOOS` or `_GOARCH` suffix, for example
   `CheckRoot_linux.go`.
 - Files selected by a non-platform build tag may group implementations that

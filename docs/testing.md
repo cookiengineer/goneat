@@ -12,6 +12,7 @@ measures how efficiently different strategies train.
 make fmt          # gofmt
 make vet          # go vet
 make test         # go test ./...
+make test-e2e     # go test ./e2e-tests/...
 make test-race    # go test -race ./...
 make test-simd    # GOEXPERIMENT=simd go test ./...
 make bench        # all benchmarks
@@ -40,14 +41,16 @@ linter.
 | `engine/memory` | ADNC initialization/layout, content attention, usage/allocation, multi-write, temporal links/read modes, snapshots, finite-difference gradients for projector/layer norm/memory/sequence |
 | `simulation` | runner equivalence, callback/seed/cancel validation, custom-brain resume, auto-save and history |
 | `benchmarks` | standard tasks and phase comparison |
-| `examples/*` | end-to-end demos, including memory recall, context, incident, hybrid, CPPN, QA, and ablation examples |
+| `engine/memory/...` | public controller, NEAT sequence-BPTT and CPPN projection adapters |
+| `e2e-tests/*` | end-to-end Go scenarios and interactive-demo regression tests, including memory recall, context, incident, hybrid, CPPN, QA, and ablation examples |
+| `examples/*` | interactive WebAssembly demos and their browser assets |
 
 Run one package or one test:
 
 ```sh
 go test ./engine/neat/
 go test -run TestPopulationSolvesXOR -v ./engine/neat/
-go test -run 'TestCppnTrainer' -v ./engine/hyperneat/
+go test -run 'TestCPPNTrainer' -v ./engine/hyperneat/
 ```
 
 ---
@@ -75,21 +78,22 @@ layer.
 
 `engine/backprop/backprop_test.go` compares analytic gradients against central
 finite differences for every connection of a small genome. `engine/hyperneat`
-does the same for CPPN gradients (`TestCppnTrainerGradientDirection`), which
+does the same for CPPN gradients (`TestCPPNTrainerGradientDirection`), which
 validates the chain rule through the substrate and link-expression function.
 
 `engine/memory` extends this to the external memory module:
 
 - `TestProjectorGradients` checks linear and layer-normalized projection
   gradients for weights, bias, scale, beta, and input.
-- `TestStepBackwardGradients` and `TestStepSequenceBackwardGradients` check the
+- `TestStepBackwardGradients` and `TestSequenceBackwardGradients` check the
   content-based memory step and multi-step BPTT.
 - `TestMultiWriteStepBackwardGradients` checks multi-write allocation, write,
   erase, and read gradients.
 - `TestDNCStepBackwardGradients` checks temporal link, precedence, read-mode,
   and attention gradients.
-- `examples/internal/memorytask` checks sequence-BPTT gradients through the
-  NEAT controller, projector, and CPPN projection, plus hybrid evolution.
+- `engine/memory/neatbridge` and the e2e memory scenarios check sequence-BPTT
+  gradients through the NEAT controller, projector, and CPPN projection, plus
+  hybrid evolution.
 
 These are verified against central finite differences, like the other
 differentiable paths in the repository.
@@ -131,8 +135,8 @@ differentiable paths in the repository.
 - `engine/neat.TestPopulationSnapshotResumeIsDeterministic` does the same at the
   population level.
 - `engine/memory.TestSnapshotRoundTripReplay` and `TestDNCSnapshotRoundTrip`
-  verify memory state serialization, validation, and deterministic replay;
-  `examples/internal/memorytask` tests verify deterministic dropout seeds and
+  verify memory state serialization, validation, and deterministic replay.
+  The memory integration tests verify deterministic dropout seeds and
   same-tick read-to-action controller behavior.
 
 ---
@@ -209,17 +213,19 @@ diff before.txt after.txt
 
 ### Memory ablations and task comparisons
 
-The memory examples act as end-to-end benchmarks for the ADNC-inspired memory
-integration:
+The memory e2e scenarios act as end-to-end benchmarks for the ADNC-inspired
+memory integration:
 
 ```sh
-go test ./examples/memory_delayed_recall ./examples/memory_context_rule \
-  ./examples/memory_incident ./examples/memory_hybrid ./examples/memory_cppn \
-  ./examples/memory_qa ./examples/memory_ablation -count=1
-go run ./examples/memory_ablation
+go test ./e2e-tests/internal/memorytask \
+  ./e2e-tests/memory_delayed_recall ./e2e-tests/memory_context_rule \
+  ./e2e-tests/memory_incident ./e2e-tests/memory_hybrid ./e2e-tests/memory_cppn \
+  ./e2e-tests/memory_qa ./e2e-tests/memory_ablation \
+  ./e2e-tests/memory_inspector -count=1
+go run ./e2e-tests/memory_ablation
 ```
 
-`examples/memory_ablation` compares four training modes across two tasks and
+`e2e-tests/memory_ablation` compares four training modes across two tasks and
 two seeds: evolution-only, sequence-BPTT-only, hybrid evolution+BPTT, and
 CPPN-generated projection. With its small deterministic budgets it reports:
 

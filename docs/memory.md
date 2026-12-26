@@ -17,8 +17,10 @@ Computer (ADNC) repository, specifically:
 - bypass dropout on the controller-output bypass path.
 
 It stays deliberately separate from the NEAT genetic core. `engine/memory` does
-not import `engine/neat`; NEAT wiring lives in `examples/internal/memorytask`
-and the runnable examples.
+not import `engine/neat`; reusable integration lives in public subpackages:
+`engine/memory/controller` (policy-agnostic wiring), `engine/memory/neatbridge`
+(NEAT graph and sequence BPTT), and `engine/memory/cppn` (generated
+projections). Task-specific scoring and ablations live in the e2e scenarios.
 
 ---
 
@@ -257,15 +259,19 @@ projector, err := memory.NewProjector(latentCount, signalCount, memory.Projector
   scale, and beta and writes the latent gradient.
 - `ZeroGradients` clears accumulated parameter gradients.
 
-If no explicit projector is supplied to the NEAT controller helper, an identity
-projector over the memory signal layout is created.
+`memory.Projection` is the general contract (`LatentSize`, `SignalSize`,
+`Apply`, `Backward`, `ZeroGradients`). Dense projectors and CPPN-backed
+projections implement it interchangeably. `NewIdentityProjector` creates the
+deterministic identity used by controllers when no projection is supplied.
+`Unit.ZeroState` creates a correctly shaped all-zero state for backward passes.
 
 ---
 
 ## 4. Integration with the NEAT decision engine
 
-The shared wiring lives in `examples/internal/memorytask`. The key loop is the
-faithful ADNC-style tick order:
+The shared wiring lives in `engine/memory/controller`. Inference and training
+use this same rollout implementation; a trainer requests a captured rollout
+instead of duplicating the tick order. The key loop is:
 
 ```text
 observation_t + previous_cell_output
@@ -296,50 +302,59 @@ Important properties:
 - The action pass sees the **current** memory readout in the same tick, matching
   ADNC's output layer consuming the current read vector.
 - `BypassDropout` applies scaled dropout to the controller latent on the memory
-  bypass path during training; it is disabled at inference.
+  bypass path whenever configured. Leave it at zero for deterministic
+  inference, evaluation, and tracing.
 - Memory state resets at the start of every episode.
-- `ModeNoMemory`, `ModeNoRead`, and `ModeNoWrite` provide memory ablations. The
-  no-read/no-write modes disable state feedback so the memory pathway is
-  isolated.
+- Benchmark ablations (`ModeNoMemory`, `ModeNoRead`, `ModeNoWrite`) stay in the
+  e2e task helper rather than the core controller API.
 
 ### 4.1 Controller configuration
 
 ```go
-controller, err := memorytask.NewControllerWithConfig(obsCount, actionCount, memorytask.ControllerConfig{
-    Mode:          memorytask.ModeMemory,
-    Memory:        memory.Options{ /* ... */ },
-    Projector:     projector, // nil creates an identity projector
-    LayerNorm:     false,     // applied to default identity projector
-    BypassDropout: 0.1,       // 0 disables
-    DropoutSeed:   7,
+import (
+    "github.com/cookiengineer/goneat/engine/memory"
+    "github.com/cookiengineer/goneat/engine/memory/controller"
+)
+
+ctrl, err := controller.New(controller.Config{
+    ObservationCount: obsCount,
+    ActionCount:      actionCount,
+    Memory:           memory.Options{ /* ... */ },
+    Projection:       projector, // nil creates an identity projector
+    LayerNorm:        false,
+    Feedback:         true,
+    BypassDropout:    0.1, // 0 disables
+    DropoutSeed:      7,
 })
 ```
 
-`NewController(obsCount, actionCount, memoryOptions, mode)` is a shorthand for
-the default identity projector without layer norm or dropout.
+`controller.Policy` is any type with input/output counts and `Activate`;
+`*neat.Network` fits directly. `Run` executes a complete episode and
+`Step` advances after `Reset` for interactive use. To train, request captured
+rollout steps; callers interpret primary outputs themselves.
 
 ### 4.2 Evolution-only training
 
-Use the normal NEAT population with `memorytask.Evolve` or `Population.Epoch`.
-The controller outputs `actionCount + latentCount` values per tick; the memory
-state persists across ticks inside an episode.
+Use the normal NEAT population with `Population.Epoch`. The controller
+configures `ActionCount + LatentCount` outputs per tick; the memory state
+persists across ticks inside an episode.
 
 Examples:
 
-- `examples/memory_delayed_recall`
-- `examples/memory_context_rule`
-- `examples/memory_incident`
+- `e2e-tests/memory_delayed_recall`
+- `e2e-tests/memory_context_rule`
+- `e2e-tests/memory_incident`
 
 All use ADNC initialization with a magnitude floor and demonstrate memory
 advantages over memoryless/no-read/no-write ablations.
 
 ### 4.3 Sequence BPTT training
 
-`memorytask.SequenceTrainer` trains a fixed NEAT topology and projector with
+`neatbridge.SequenceTrainer` trains a fixed NEAT topology and projector with
 backpropagation through time:
 
 ```go
-trainer, err := memorytask.NewSequenceTrainer(controller, genome,
+trainer, err := neatbridge.NewSequenceTrainer(ctrl, genome,
     backprop.NewTrainer(backprop.NewRMSProp(0.005, 0.9, 1e-8, 0, 1), 2),
     backprop.NewRMSProp(0.005, 0.9, 1e-8, 0, 1),
 )
@@ -356,18 +371,20 @@ for epoch := 0; epoch < epochs; epoch++ {
 `targets` has one entry per tick; `-1` means no supervised action at that tick.
 The trainer:
 
-- runs both controller passes forward and caches memory steps,
-- uses `StepSequenceBackward` for the memory state recurrence,
+- requests a captured rollout from the shared controller implementation,
+- backpropagates through the captured memory caches for state recurrence,
 - backpropagates through the controller network, projector, layer norm, and
   bypass dropout,
 - applies gradients to NEAT genome connection weights and projector parameters,
-- uses cross-entropy loss for action logits.
+- provides cross-entropy convenience methods, while `Backward` accepts arbitrary
+  per-tick output gradients.
 
-Example: `examples/memory_qa` (associative key-value recall).
+Example: `e2e-tests/memory_qa` (associative key-value recall).
 
 ### 4.4 Hybrid evolution + BPTT
 
-`memorytask.EvolveHybrid` combines topology search with inner-loop BPTT:
+The e2e task helper's `EvolveHybrid` combines topology search with inner-loop
+BPTT using the public sequence trainer:
 
 - NEAT evolves controller topology and structure.
 - Each genome receives inner-loop sequence BPTT weight refinement before fitness
@@ -375,11 +392,13 @@ Example: `examples/memory_qa` (associative key-value recall).
 - The shared projector is held fixed; gradients still flow through it into the
   controller.
 
-Example: `examples/memory_hybrid`.
+Example: `e2e-tests/memory_hybrid`.
 
 ### 4.5 CPPN-generated projections
 
-`memorytask.CPPNProjection` generates projector weights from a HyperNEAT CPPN.
+`cppn.Projection` implements `memory.Projection` and
+`controller.TrainableProjection` and generates projector weights from a
+HyperNEAT CPPN.
 Coordinates map:
 
 - source latent index -> X on the line `Y=0`
@@ -387,27 +406,21 @@ Coordinates map:
 - first CPPN output (scaled) -> projector weight
 
 ```go
-projection, err := memorytask.NewCPPNProjection(cppn, latentCount, signalCount,
+projection, err := cppn.NewProjection(cppnNetwork, latentCount, signalCount,
     memory.ProjectorOptions{Seed: 3}, 2, cppnTrainer)
 ```
 
-Training chains projector weight gradients back into the CPPN:
+Pass the projection directly to `controller.Config.Projection` and leave
+`trainer.TrainProjector = true`: `TrainEpisode` backpropagates through the
+projection, chains weight gradients into the CPPN, applies the CPPN optimizer,
+refreshes generated weights, and updates the NEAT controller.
 
-```go
-trainer.TrainProjector = false
-loss, err := trainer.ComputeGradients(observations, targets)
-projection.ZeroGradients()
-projection.AccumulateWeightGradients(projection.Projector.WeightGradients())
-projection.ApplyGradients() // updates CPPN + refreshes projector weights
-trainer.ApplyGradients()    // updates NEAT controller weights
-```
-
-Example: `examples/memory_cppn`.
+Example: `e2e-tests/memory_cppn`.
 
 ### 4.6 Offline bidirectional mode
 
-`memorytask.BidirectionalController` implements ADNC's offline bidirectional
-structure with NEAT controllers:
+The e2e task helper's `BidirectionalController` implements ADNC's offline
+bidirectional structure with NEAT controllers:
 
 - backward NEAT controller consumes the reversed observation sequence and feeds
   its latent state backward through time,
@@ -429,13 +442,13 @@ decisions.
 | ADNC initialization (`1/(N*W)`, `Uniform(0, 1/N)`) | Implemented as `InitializationADNC` |
 | Projection `w_x`, `b_x` | Implemented as `memory.Projector` |
 | Layer normalization (`eps=1e-6`, scale/beta) | Implemented in `Projector` |
-| Bypass dropout | Implemented in `memorytask.ControllerConfig` |
+| Bypass dropout | Implemented in `controller.Config` |
 | Usage allocation, free gates, retention | Implemented |
 | Multi-write content-based cell | Implemented forward + backward |
 | Temporal link matrix, precedence, read modes | Implemented forward + backward |
-| Sequence BPTT | Implemented in `memorytask.SequenceTrainer` |
-| Evolution + gradient hybrid | Implemented in `memorytask.EvolveHybrid` |
-| CPPN-generated projection | Implemented in `memorytask.CPPNProjection` |
+| Sequence BPTT | Implemented in `neatbridge.SequenceTrainer` |
+| Evolution + gradient hybrid | Implemented by the e2e task helper using the public trainer |
+| CPPN-generated projection | Implemented in `cppn.Projection` |
 | Offline bidirectional controller | Implemented with NEAT controllers |
 | LSTM controller | Replaced by feed-forward NEAT controller with cell-output feedback |
 | Bidirectional online use | Not supported by design (non-causal) |
@@ -483,13 +496,15 @@ For the EDR decision-engine deployment profile:
 
 | Example | What it demonstrates |
 |---|---|
-| `examples/memory_delayed_recall` | Cue recall across distractors, memory vs memoryless/ablation |
-| `examples/memory_context_rule` | Context-dependent decisions from remembered state |
-| `examples/memory_incident` | Synthetic EDR-style delayed context decision |
-| `examples/memory_hybrid` | NEAT evolution + inner-loop sequence BPTT |
-| `examples/memory_cppn` | CPPN-generated projection trained end-to-end with BPTT |
-| `examples/memory_qa` | Associative key-value recall with sequence BPTT |
-| `examples/memory_ablation` | Evolution/BPTT/hybrid/CPPN comparison across tasks |
+| `e2e-tests/memory_delayed_recall` | Cue recall across distractors, memory vs memoryless/ablation |
+| `e2e-tests/memory_context_rule` | Context-dependent decisions from remembered state |
+| `e2e-tests/memory_incident` | Synthetic EDR-style delayed context decision |
+| `e2e-tests/memory_hybrid` | NEAT evolution + inner-loop sequence BPTT |
+| `e2e-tests/memory_cppn` | CPPN-generated projection trained end-to-end with BPTT |
+| `examples/memory_inspector` | Interactive WebAssembly learned-memory inspector: CPPN/controller graphs, memory heatmap, direct read/write probes on a learned-state clone |
+| `e2e-tests/memory_inspector` | Native smoke harness and regression tests for the memory inspector demo |
+| `e2e-tests/memory_qa` | Associative key-value recall with sequence BPTT |
+| `e2e-tests/memory_ablation` | Evolution/BPTT/hybrid/CPPN comparison across tasks |
 
 The ablation example currently reports, with its small deterministic budgets:
 
@@ -537,8 +552,9 @@ Integration tests cover:
 Run the full memory-related suite with:
 
 ```sh
-go test ./engine/memory ./engine/backprop ./examples/internal/memorytask \
-  ./examples/memory_delayed_recall ./examples/memory_context_rule \
-  ./examples/memory_incident ./examples/memory_hybrid ./examples/memory_cppn \
-  ./examples/memory_qa ./examples/memory_ablation -count=1
+go test ./engine/memory/... ./engine/backprop \
+  ./e2e-tests/internal/memorytask ./e2e-tests/memory_delayed_recall \
+  ./e2e-tests/memory_context_rule ./e2e-tests/memory_incident \
+  ./e2e-tests/memory_hybrid ./e2e-tests/memory_cppn ./e2e-tests/memory_qa \
+  ./e2e-tests/memory_ablation ./e2e-tests/memory_inspector -count=1
 ```

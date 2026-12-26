@@ -5,8 +5,9 @@ the common tasks in order: modeling your program as a `World`, translating with
 adapters, wiring a `Simulation`, adding gradient training, phased searching,
 HyperNEAT, and snapshots.
 
-Every example uses the standard library only. The runnable versions live in
-`examples/`.
+Every runnable scenario uses the standard library only. Interactive browser
+demos live in `examples/`; native Go scenarios and regression tests live in
+`e2e-tests/`.
 
 ---
 
@@ -312,7 +313,7 @@ for epoch := 0; epoch < 150; epoch++ {
 }
 ```
 
-See `examples/hyperneat_gradient` for both paths end to end.
+See `e2e-tests/hyperneat_gradient` for both paths end to end.
 
 ### Custom losses and optimizers
 
@@ -409,11 +410,11 @@ activation pool including cosine is available as
 
 `engine/memory` provides an ADNC-inspired content-addressed external memory
 module that can augment a NEAT controller with working memory across ticks.
-The package is independent of `engine/neat`; the shared NEAT controller wiring,
-sequence trainer, hybrid search, CPPN projection, and offline bidirectional
-helpers live in `examples/internal/memorytask` and are the reference integration
-to copy into a decision engine (because that package is internal to the
-examples tree, copy the wiring into your own package for production use).
+The core package is independent of `engine/neat`; reusable integration is
+public in `engine/memory/controller` (policy-agnostic wiring),
+`engine/memory/neatbridge` (NEAT sequence BPTT), and `engine/memory/cppn`
+(CPPN projection). Task-specific ablation, hybrid, scoring, and bidirectional
+helpers remain in `e2e-tests/internal/memorytask`.
 
 ### Memory unit
 
@@ -446,7 +447,7 @@ if err := unit.Step(&state, signals, readout); err != nil {
 
 ### NEAT controller wiring
 
-The faithful tick order in `examples/internal/memorytask` is:
+The faithful tick order in `engine/memory/controller` is:
 
 ```text
 observation_t + previous_cell_output -> NEAT controller -> latent_t
@@ -455,43 +456,46 @@ observation_t + previous_cell_output -> NEAT controller -> latent_t
     -> action pass sees observation_t + previous_cell_output + readout_t + latent_t
 ```
 
-`ControllerConfig` selects the memory options, projector, optional layer norm,
-bypass dropout, and ablation mode (`ModeMemory`, `ModeNoMemory`, `ModeNoRead`,
-`ModeNoWrite`). The controller resets memory state per episode.
+`controller.Config` selects the memory options, projection, optional layer norm,
+bypass dropout, and feedback. The controller resets memory state per episode and
+exposes both forward-only steps and captured rollouts for training.
 
 ```go
-import "github.com/cookiengineer/goneat/examples/internal/memorytask"
+import (
+    "github.com/cookiengineer/goneat/engine/memory/controller"
+)
 
-controller, err := memorytask.NewControllerWithConfig(obsCount, actionCount, memorytask.ControllerConfig{
-    Mode:          memorytask.ModeMemory,
-    Memory:        options,
-    Projector:     projector, // nil creates an identity projector
-    BypassDropout: 0.1,
-    DropoutSeed:   7,
+ctrl, err := controller.New(controller.Config{
+    ObservationCount: obsCount,
+    ActionCount:      actionCount,
+    Memory:           options,
+    Projection:       projector, // nil creates an identity projector
+    Feedback:         true,
+    BypassDropout:    0.1,
+    DropoutSeed:      7,
 })
 ```
 
 ### Training paths
 
-- **Evolution-only:** use `memorytask.Evolve` or normal `neat.Population`
-  evaluation; examples: `memory_delayed_recall`, `memory_context_rule`,
-  `memory_incident`.
-- **Sequence BPTT:** `memorytask.SequenceTrainer` trains controller genome
-  weights and projector/layer-norm parameters through multi-tick memory state
-  using `backprop.Graph.InputGradients` and `memory.StepSequenceBackward`;
-  example: `memory_qa`.
-- **Hybrid evolution + BPTT:** `memorytask.EvolveHybrid` evolves topology and
-  applies inner-loop sequence-BPTT weight refinement per genome; example:
-  `memory_hybrid`.
-- **CPPN-generated projection:** `memorytask.CPPNProjection` maps latent/signal
-  coordinates through a CPPN to projector weights and chains weight gradients
-  back into the CPPN; example: `memory_cppn`.
-- **Offline bidirectional:** `memorytask.BidirectionalController` runs a
-  backward NEAT controller over the reversed sequence and a forward controller
-  with memory. It requires the complete sequence and is not for causal endpoint
-  decisions.
-- **Ablation comparison:** `examples/memory_ablation` compares evolution, BPTT,
+- **Evolution-only:** use normal `neat.Population` evaluation with rollout
+  actions; scenarios: `e2e-tests/memory_delayed_recall`,
+  `e2e-tests/memory_context_rule`, `e2e-tests/memory_incident`.
+- **Sequence BPTT:** `engine/memory/neatbridge.SequenceTrainer` trains controller
+  genome weights and projection parameters from captured controller rollouts;
+  scenario: `e2e-tests/memory_qa`.
+- **Hybrid evolution + BPTT:** the e2e task helper evolves topology and applies
+  inner-loop sequence-BPTT refinement per genome; scenario:
+  `e2e-tests/memory_hybrid`.
+- **CPPN-generated projection:** `engine/memory/cppn.Projection` maps
+  latent/signal coordinates through a CPPN to projector weights and chains
+  weight gradients back into the CPPN; scenario: `e2e-tests/memory_cppn`.
+- **Offline bidirectional:** the task-specific helper runs a backward NEAT
+  controller over the reversed sequence and a forward controller with memory.
+  It requires the complete sequence and is not for causal endpoint decisions.
+- **Ablation comparison:** `e2e-tests/memory_ablation` compares evolution, BPTT,
   hybrid, and CPPN projection across delayed-cue and associative-recall tasks.
+  Ablation modes stay in the e2e helper instead of the public controller API.
 
 `docs/memory.md` contains the full equations, signal layouts, projection API,
 snapshot details, ADNC fidelity table, and deployment guidance for offline EDR
@@ -549,6 +553,6 @@ state is not committed.
   inconsistent configuration.
 - Run `gofmt`, `go vet` and the tests before committing (see the testing
   guide).
-- Keep memory unit math in `engine/memory` independent of NEAT; keep NEAT
-  wiring and training helpers in an integration package such as
-  `examples/internal/memorytask`.
+- Keep memory unit math in `engine/memory` independent of NEAT; public adapters
+  live in `engine/memory/controller`, `engine/memory/neatbridge`, and
+  `engine/memory/cppn`, while task-specific helpers stay under `e2e-tests/`.

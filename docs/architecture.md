@@ -44,11 +44,15 @@ engine/neat       genetic core; depends on engine/random
 engine/backprop   differentiable graph; depends on engine/neat
 engine/hyperneat  CPPN + substrate; depends on engine/neat, engine/backprop
 engine/memory     standalone ADNC-inspired external memory; depends on engine/random
-examples/internal/memorytask  NEAT controller wiring + sequence BPTT/hybrid/CPPN helpers
+engine/memory/controller  policy-agnostic memory controller + rollout capture
+engine/memory/neatbridge  NEAT + backprop sequence trainer built on controller
+engine/memory/cppn        CPPN-generated memory projection adapter
 agent             Brain/Trainer/Agent; depends on neat, backprop, hyperneat, random
 simulation        World/Runners/Snapshot; depends on agent, neat
 benchmarks        standard tasks; depends on neat, backprop, random
-examples/*        runnable demos that use everything
+examples/*        interactive browser demos that use everything
+e2e-tests/*       Go-side scenarios and regression tests
+e2e-tests/internal/memorytask  task-specific memory scenario helpers
 ```
 
 The edges are deliberately acyclic and shallow. In particular `engine/neat`
@@ -65,7 +69,10 @@ differentiable layer.
 | `engine/backprop` | Differentiable graph over a `neat.Network`, losses (MSE, cross-entropy), optimizers (SGD+momentum, RMSProp), and a persistent `Trainer`. |
 | `engine/hyperneat` | CPPN over a genome, substrate layouts (grid and evolvable), link-expression rules (threshold and LEO), substrate solver, ES-HyperNEAT discovery, CPPN gradient trainer. |
 | `engine/memory` | ADNC-inspired content-based external memory unit with single/multi-write and temporal-link DNC modes, ADNC initialization, deterministic snapshots, projection + layer norm, and forward/reverse passes for BPTT. See `docs/memory.md`. |
-| `examples/internal/memorytask` | Shared NEAT integration helpers for the memory examples: faithful controller tick order, ablations, sequence BPTT trainer, hybrid evolution+BPTT, CPPN projection, and offline bidirectional rollout. |
+| `engine/memory/controller` | Policy-agnostic ADNC-style two-pass controller wiring with reusable rollout capture, tracing and dropout. |
+| `engine/memory/neatbridge` | NEAT sequence BPTT trainer using captured controller rollouts, cross-entropy helpers and dense-projection updates. |
+| `engine/memory/cppn` | CPPN-generated memory projection implementing the public projection and trainable-projection contracts. |
+| `e2e-tests/internal/memorytask` | Task-specific memory scenario helpers: scoring, tuned evolution settings, ablations, hybrid loops and offline bidirectional rollout. |
 | `agent` | Brain-agnostic `Agent` with `Reward`/`Punish`; `NEATBrain`, `BackpropBrain`, and a HyperNEAT-substrate brain. |
 | `simulation` | `World` interface, per-tick reward/punish callbacks, lock-step `InlineRunner` and `ChannelRunner`, resumable snapshots with optional auto-save. |
 | `benchmarks` | Standard comparison tasks: parity, multiplexer, CartPole, polynomial-boundary classification, plus the phase-comparison harness. |
@@ -254,10 +261,10 @@ There are two gradient paths over HyperNEAT:
 ## 7. `engine/memory` - external working memory
 
 `engine/memory` implements an ADNC-inspired, content-addressed differentiable
-memory module. It is independent of NEAT and has no dependency on
-`engine/backprop`; the NEAT wiring is supplied by the example integration layer
-in `examples/internal/memorytask` (the reusable reference for building your own
-brain integration).
+memory module. The core package is independent of NEAT and has no dependency
+on `engine/backprop`; reusable integration is public in
+`engine/memory/controller`, `engine/memory/neatbridge`, and
+`engine/memory/cppn`.
 
 Core types:
 
@@ -269,18 +276,21 @@ Core types:
   forward/reverse passes.
 - `memory.State` holds memory, usage, write/read weightings, and optional
   precedence/link matrix state. It supports deterministic JSON snapshots.
+- `memory.Projection` is the signal-projection contract implemented by dense
+  and CPPN-backed projections.
 - `memory.Projector` implements ADNC's linear signal projection and optional
   layer normalization (`Scale`, `Beta`, `Epsilon=1e-6`), with parameter
-  gradients.
+  gradients. `NewIdentityProjector` provides the controller default.
 - `memory.StepCache`/`StepBackward`/`StepSequenceBackward` provide BPTT
   through memory state, including multi-write allocation and temporal links.
 
 The NEAT integration uses the faithful tick order: observation plus previous
 cell output feeds the controller, the controller latent passes through the
 projector/layer norm into the memory, and the action pass consumes the current
-readout and latent. The memory examples add evolution-only, sequence BPTT,
-hybrid evolution+BPTT, CPPN-generated projection, associative recall, and
-offline bidirectional exploration paths.
+readout and latent. The public controller/neatbridge/cppn packages and e2e
+scenarios cover evolution-only training, sequence BPTT, hybrid evolution+BPTT,
+CPPN-generated projection, associative recall, and offline bidirectional
+exploration paths.
 
 See [memory.md](memory.md) for the full architecture, equations, API, examples,
 and ADNC fidelity notes.

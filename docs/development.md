@@ -24,6 +24,7 @@ Always run these before considering a task done:
 make fmt        # go fmt ./...
 make vet        # go vet ./...
 make test       # go test ./...
+make test-e2e   # go test ./e2e-tests/...
 make test-race  # go test -race ./...
 make test-simd  # GOEXPERIMENT=simd go test ./...
 make bench      # benchmarks across all packages
@@ -39,13 +40,13 @@ There is no external linter configured; `gofmt` + `go vet` are the gate.
 - Follow `docs/codestyle.md` for all Go code in this repository.
 - Human-readable names for variables, functions, types and packages.
 - Categorical packages: `engine/neat`, `engine/backprop`, `engine/hyperneat`,
-  `engine/memory`, `engine/vector`, `adapter`, `agent`, `simulation`.
+  `engine/memory`, `engine/vector`, `adapter`, `agent`, `simulation`. Memory
+  integrations live in `engine/memory/controller`, `engine/memory/neatbridge`,
+  and `engine/memory/cppn`.
 - No global `math/rand`: every stochastic component takes a seeded
-  `*rand.Rand` so runs are reproducible.
+  `*random.Rand` so runs are reproducible.
 - Determinism: `InlineRunner` and `ChannelRunner` must produce identical
   results for the same seed.
-- Every feature is tracked in `docs/TASKS.md` with implemented / tested /
-  verified (benchmark) status. Keep `TODO.md` updated incrementally.
 - `engine/backprop/xor_*_test.go` is the training proof/regression harness:
   deterministic XOR training tests plus benchmarks reporting
   `iters/op`, `final_loss` and `solve_rate`. Run `make bench-xor` before and
@@ -55,8 +56,9 @@ There is no external linter configured; `gofmt` + `go vet` are the gate.
   into the CPPN.
 - External memory lives in `engine/memory`; NEAT controller wiring, sequence
   BPTT, hybrid search, CPPN projection, and offline bidirectional helpers live
-  in `examples/internal/memorytask`. Keep `engine/memory` independent of
-  `engine/neat`. See `docs/memory.md`.
+  in public `engine/memory/controller`, `engine/memory/neatbridge`, and
+  `engine/memory/cppn` packages. Keep the core `engine/memory` package independent
+  of `engine/neat`. See `docs/memory.md`.
 - Memory changes should preserve finite-difference gradient checks for
   projector/layer norm, single/multi-write, sequence BPTT, and temporal-link
   modes, and keep the memory ablation example passing.
@@ -65,9 +67,10 @@ There is no external linter configured; `gofmt` + `go vet` are the gate.
   a fixed mode or a cycling schedule; `PhaseTrainer` is injected so
   `engine/neat` never imports `engine/backprop`.
 - Standard comparison tasks and the phase benchmark live in `benchmarks/`.
-- Examples auto-save runtime state to the working directory as
+- Some e2e scenarios auto-save runtime state to the working directory as
   `*_snapshot.json` / `*_population.json`; these are git-ignored, including via
-  per-example `.gitignore` files. Do not commit them.
+  per-scenario `.gitignore` files. Do not commit them. Browser demos under
+  `examples/` do not write runtime artifacts into the repository.
 - Do not commit generated coverage files or `references/`.
 
 ## Layout
@@ -81,10 +84,12 @@ engine/memory     ADNC-inspired content-based/multi-write/DNC memory unit
 adapter           sensor/control vectorizers and placement manifest
 agent             Agent, Brain, Trainer, Training
 simulation        World, Simulation, callbacks, runners, snapshot
-examples/         xor, pong, hyperneat, hyperneat_gradient, parabola,
+examples/          point_classifier, memory_inspector (browser demos)
+e2e-tests/         xor, pong, hyperneat, hyperneat_gradient, parabola,
                   memory_delayed_recall, memory_context_rule, memory_incident,
-                  memory_hybrid, memory_cppn, memory_qa, memory_ablation
-examples/internal/memorytask  shared NEAT memory controller/trainer helpers
+                  memory_hybrid, memory_cppn, memory_qa, memory_ablation,
+                  point_classifier, memory_inspector
+e2e-tests/internal/memorytask  task-specific memory scenario helpers
 benchmarks/       parity, multiplexer, cartpole, polynomial, phase comparison
 docs/             architecture, implementation, testing, memory, development
 ```
