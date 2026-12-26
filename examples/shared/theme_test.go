@@ -1,11 +1,9 @@
 package shared_test
 
-import (
-	"os"
-	"path/filepath"
-	"strings"
-	"testing"
-)
+import "os"
+import "path/filepath"
+import "strings"
+import "testing"
 
 func TestExamplesUseSharedTheme(t *testing.T) {
 
@@ -34,6 +32,7 @@ func TestExamplesUseSharedTheme(t *testing.T) {
 
 	for _, demo := range demos {
 		t.Run(demo, func(t *testing.T) {
+
 			root := filepath.Join("..", demo)
 			index, err := os.ReadFile(filepath.Join(root, "public", "index.html"))
 			if err != nil {
@@ -87,6 +86,7 @@ func TestExamplesUseSharedTheme(t *testing.T) {
 			if strings.Contains(string(styles), ":root") == true {
 				t.Fatalf("local styles.css redefines shared design tokens")
 			}
+
 		})
 	}
 
