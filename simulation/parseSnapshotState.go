@@ -6,20 +6,21 @@ import "fmt"
 func parseSnapshotState(data []byte) (snapshotState, error) {
 
 	var state snapshotState
-	if unmarshal_err := json.Unmarshal(data, &state); unmarshal_err != nil {
-		return snapshotState{}, unmarshal_err
-	}
+	if unmarshal_err := json.Unmarshal(data, &state); unmarshal_err == nil {
 
-	if state.Format == snapshotFormat {
+		if state.Format == snapshotFormat {
 
-		if state.Version >= snapshotMinVersion && state.Version <= snapshotVersion {
-			return state, nil
+			if state.Version >= snapshotMinVersion && state.Version <= snapshotVersion {
+				return state, nil
+			} else {
+				return snapshotState{}, fmt.Errorf("simulation.RestoreSimulation: Unsupported snapshot version %d", state.Version)
+			}
+
 		} else {
-			return snapshotState{}, fmt.Errorf("simulation.RestoreSimulation: unsupported snapshot version %d", state.Version)
+			return snapshotState{}, fmt.Errorf("simulation.RestoreSimulation: Unexpected snapshot format %q", state.Format)
 		}
-
 	} else {
-		return snapshotState{}, fmt.Errorf("simulation.RestoreSimulation: unexpected snapshot format %q", state.Format)
+		return snapshotState{}, unmarshal_err
 	}
 
 }

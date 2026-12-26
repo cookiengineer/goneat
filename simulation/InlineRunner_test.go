@@ -1,20 +1,18 @@
 package simulation
 
-import (
-	"context"
-	"encoding/json"
-	"errors"
-	"reflect"
-	"testing"
-	"time"
-
-	"github.com/cookiengineer/goneat/agent"
-	"github.com/cookiengineer/goneat/engine/backprop"
-	"github.com/cookiengineer/goneat/engine/neat"
-	"github.com/cookiengineer/goneat/engine/random"
-)
+import "github.com/cookiengineer/goneat/agent"
+import "github.com/cookiengineer/goneat/engine/backprop"
+import "github.com/cookiengineer/goneat/engine/neat"
+import "github.com/cookiengineer/goneat/engine/random"
+import "context"
+import "encoding/json"
+import "errors"
+import "reflect"
+import "testing"
+import "time"
 
 func dimensionPopulation(inputs, outputs int, size int, seed int64) *neat.Population {
+
 	options := neat.DefaultOptions(inputs, outputs)
 	options.PopulationSize = size
 	options.Seed = seed
@@ -27,6 +25,7 @@ func dimensionPopulation(inputs, outputs int, size int, seed int64) *neat.Popula
 		panic(err)
 	}
 	return population
+
 }
 
 type truncatedSensorWorld struct {
@@ -35,16 +34,19 @@ type truncatedSensorWorld struct {
 }
 
 func (w *truncatedSensorWorld) Sensors() [][]float64 {
+
 	frames := w.testWorld.Sensors()
 	if w.frames < len(frames) {
 		return frames[:w.frames]
 	}
 	return frames
+
 }
 
 func TestRunnersRejectMismatchedSensorFrames(t *testing.T) {
 
 	for _, runner := range []Runner{InlineRunner{}, ChannelRunner{}} {
+
 		population := dimensionPopulation(1, 1, 4, 9)
 		world := &truncatedSensorWorld{testWorld: newTestWorld(4, 1, 1, 5), frames: 3}
 		simulation, err := NewSimulation(world, population, Options{
@@ -61,13 +63,16 @@ func TestRunnersRejectMismatchedSensorFrames(t *testing.T) {
 			done <- simulation.RunEpisode(context.Background())
 		}()
 		select {
+
 		case run_err := <-done:
 			if run_err == nil {
 				t.Fatalf("%s accepted mismatched sensor frames", runner.Name())
 			}
 		case <-time.After(2 * time.Second):
 			t.Fatalf("%s deadlocked on mismatched sensor frames", runner.Name())
+
 		}
+
 	}
 
 }
@@ -75,6 +80,7 @@ func TestRunnersRejectMismatchedSensorFrames(t *testing.T) {
 func TestSimulationSeedControlsWorldReset(t *testing.T) {
 
 	reset_seed := func(seed int64) int64 {
+
 		population := dimensionPopulation(1, 1, 4, 1)
 		world := newTestWorld(4, 1, 1, 5)
 		simulation, err := NewSimulation(world, population, Options{Ticks: 5, DT: 0.1, Seed: seed, Runner: InlineRunner{}})
@@ -85,6 +91,7 @@ func TestSimulationSeedControlsWorldReset(t *testing.T) {
 			t.Fatalf("RunEpisode: %v", err)
 		}
 		return world.seedUsed
+
 	}
 
 	first := reset_seed(111)
@@ -153,6 +160,7 @@ func TestSimulationCustomBrainFactorySurvivesResume(t *testing.T) {
 		)
 	}
 	reward := func(step *StepContext, current *agent.Agent) (float64, *agent.Training) {
+
 		index := step.AgentIndex(current.ID)
 		if index < 0 {
 			return 0, nil
@@ -163,8 +171,10 @@ func TestSimulationCustomBrainFactorySurvivesResume(t *testing.T) {
 			Rate:       0.9,
 			Iterations: 2,
 		}
+
 	}
 	build := func() (*Simulation, *neat.Population) {
+
 		population := dimensionPopulation(2, 1, 4, 21)
 		world := newTestWorld(4, 2, 1, 4)
 		simulation, err := NewSimulation(world, population, Options{
@@ -179,6 +189,7 @@ func TestSimulationCustomBrainFactorySurvivesResume(t *testing.T) {
 			t.Fatalf("NewSimulation: %v", err)
 		}
 		return simulation, population
+
 	}
 
 	continuous, continuous_population := build()
@@ -237,12 +248,14 @@ func TestChannelRunnerCancelReturnsPromptly(t *testing.T) {
 		done <- (ChannelRunner{}).Run(ctx, world, agents, RunConfig{Ticks: 100, DT: 0.1})
 	}()
 	select {
+
 	case run_err := <-done:
 		if errors.Is(run_err, context.Canceled) != true {
 			t.Fatalf("Run returned %v, want context.Canceled", run_err)
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("ChannelRunner did not return after cancellation")
+
 	}
 
 }

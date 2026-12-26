@@ -1,7 +1,7 @@
 package simulation
 
-import "encoding/json"
 import "github.com/cookiengineer/goneat/engine/neat"
+import "encoding/json"
 
 type snapshotState struct {
 	Format        string                 `json:"format"`

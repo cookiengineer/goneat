@@ -5,40 +5,45 @@ import "context"
 
 func runInlineTick(tick int, ctx context.Context, world World, agents []*agent.Agent, outputs [][]float64, config RunConfig) (bool, error) {
 
-	if err := ctx.Err(); err != nil {
-		return false, err
-	}
+	if err := ctx.Err(); err == nil {
 
-	sensors, sensor_err := validateSensorFrames(world, agents)
-	if sensor_err != nil {
-		return false, sensor_err
-	}
-	var activate_err error
-	for index, current := range agents {
+		sensors, sensor_err := validateSensorFrames(world, agents)
+		if sensor_err == nil {
 
-		if err := current.Activate(sensors[index], outputs[index]); err != nil {
+			var activate_err error
+			for index, current := range agents {
 
-			activate_err = err
-			break
+				if err := current.Activate(sensors[index], outputs[index]); err != nil {
 
-		}
+					activate_err = err
+					break
 
-	}
+				}
 
-	if activate_err == nil {
+			}
 
-		world.Apply(outputs)
-		world.Step(config.DT)
+			if activate_err == nil {
 
-		feedback_err := applyFeedback(buildStepContext(tick, world, sensors, outputs, agents), agents, config)
-		if feedback_err == nil {
-			return validateDone(world.Done(), len(agents))
+				world.Apply(outputs)
+				world.Step(config.DT)
+
+				feedback_err := applyFeedback(buildStepContext(tick, world, sensors, outputs, agents), agents, config)
+				if feedback_err == nil {
+					return validateDone(world.Done(), len(agents))
+				} else {
+					return false, feedback_err
+				}
+
+			} else {
+				return false, activate_err
+			}
+
 		} else {
-			return false, feedback_err
+			return false, sensor_err
 		}
 
 	} else {
-		return false, activate_err
+		return false, err
 	}
 
 }

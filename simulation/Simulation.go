@@ -9,46 +9,6 @@ import "errors"
 import "fmt"
 import "os"
 
-// Snapshot serializes the simulation: the world's own state plus the full
-// genome population (including RNG and innovation state). Partial training
-// phases can be saved and resumed exactly with RestoreSimulation.
-func (s *Simulation) Snapshot() ([]byte, error) {
-
-	world_state, world_err := s.world.Snapshot()
-	if world_err == nil {
-
-		population_state, population_err := s.population.Encode()
-		if population_err == nil {
-			world_rng, rng_err := json.Marshal(s.worldRNG)
-			if rng_err == nil {
-				return json.Marshal(snapshotState{
-					Format:        snapshotFormat,
-					Version:       snapshotVersion,
-					Seed:          s.seed,
-					Generation:    s.generation,
-					Ticks:         s.ticks,
-					DT:            s.dt,
-					AutoSavePath:  s.autoSavePath,
-					AutoSaveEvery: s.autoSaveEvery,
-					World:         world_state,
-					Population:    population_state,
-					WorldRNG:      world_rng,
-					LastStats:     &s.lastStats,
-					History:       s.history,
-				})
-			} else {
-				return nil, fmt.Errorf("Simulation.Snapshot: world rng snapshot: %s", rng_err.Error())
-			}
-		} else {
-			return nil, fmt.Errorf("Simulation.Snapshot: population snapshot: %s", population_err.Error())
-		}
-
-	} else {
-		return nil, fmt.Errorf("Simulation.Snapshot: world snapshot: %s", world_err.Error())
-	}
-
-}
-
 // Simulation runs a population of agents against a World, generation by
 // generation.
 type Simulation struct {
@@ -73,56 +33,102 @@ type Simulation struct {
 	history    []neat.GenerationStats
 }
 
+// Snapshot serializes the simulation: the world's own state plus the full
+// genome population (including RNG and innovation state). Partial training
+// phases can be saved and resumed exactly with RestoreSimulation.
+func (s *Simulation) Snapshot() ([]byte, error) {
+
+	world_state, world_err := s.world.Snapshot()
+	if world_err == nil {
+
+		population_state, population_err := s.population.Encode()
+		if population_err == nil {
+
+			world_rng, rng_err := json.Marshal(s.worldRNG)
+			if rng_err == nil {
+				return json.Marshal(snapshotState{
+					Format:        snapshotFormat,
+					Version:       snapshotVersion,
+					Seed:          s.seed,
+					Generation:    s.generation,
+					Ticks:         s.ticks,
+					DT:            s.dt,
+					AutoSavePath:  s.autoSavePath,
+					AutoSaveEvery: s.autoSaveEvery,
+					World:         world_state,
+					Population:    population_state,
+					WorldRNG:      world_rng,
+					LastStats:     &s.lastStats,
+					History:       s.history,
+				})
+			} else {
+				return nil, fmt.Errorf("Simulation.Snapshot: World rng snapshot: %s", rng_err.Error())
+			}
+
+		} else {
+			return nil, fmt.Errorf("Simulation.Snapshot: Population snapshot: %s", population_err.Error())
+		}
+
+	} else {
+		return nil, fmt.Errorf("Simulation.Snapshot: World snapshot: %s", world_err.Error())
+	}
+
+}
+
 // NewSimulation validates the inputs and returns a ready simulation.
 func NewSimulation(world World, population *neat.Population, options Options) (*Simulation, error) {
 
-	if world == nil {
+	if world != nil {
+
+		if population != nil {
+
+			if world.SensorDimensions() > 0 && world.ControlDimensions() > 0 {
+
+				simulation := &Simulation{
+					world:         world,
+					population:    population,
+					runner:        options.Runner,
+					reward:        options.Reward,
+					punish:        options.Punish,
+					observer:      options.Observer,
+					brainFactory:  options.BrainFactory,
+					ticks:         options.Ticks,
+					dt:            options.DT,
+					seed:          options.Seed,
+					worldRNG:      random.New(options.Seed),
+					autoSavePath:  options.AutoSavePath,
+					autoSaveEvery: options.AutoSaveEvery,
+				}
+
+				if simulation.runner == nil {
+					simulation.runner = ChannelRunner{}
+				}
+
+				if simulation.brainFactory == nil {
+					simulation.brainFactory = func(genome *neat.Genome) (agent.Brain, error) {
+						return agent.NewNEATBrain(genome)
+					}
+				}
+
+				if simulation.ticks <= 0 {
+					simulation.ticks = 1000
+				}
+
+				if simulation.dt <= 0 {
+					simulation.dt = 1.0 / 60.0
+				}
+
+				return simulation, nil
+
+			} else {
+				return nil, errors.New("simulation.NewSimulation: world dimensions must be positive")
+			}
+		} else {
+			return nil, errors.New("simulation.NewSimulation: nil population")
+		}
+	} else {
 		return nil, errors.New("simulation.NewSimulation: nil world")
 	}
-
-	if population == nil {
-		return nil, errors.New("simulation.NewSimulation: nil population")
-	}
-
-	if world.SensorDimensions() <= 0 || world.ControlDimensions() <= 0 {
-		return nil, errors.New("simulation.NewSimulation: world dimensions must be positive")
-	}
-
-	simulation := &Simulation{
-		world:         world,
-		population:    population,
-		runner:        options.Runner,
-		reward:        options.Reward,
-		punish:        options.Punish,
-		observer:      options.Observer,
-		brainFactory:  options.BrainFactory,
-		ticks:         options.Ticks,
-		dt:            options.DT,
-		seed:          options.Seed,
-		worldRNG:      random.New(options.Seed),
-		autoSavePath:  options.AutoSavePath,
-		autoSaveEvery: options.AutoSaveEvery,
-	}
-
-	if simulation.runner == nil {
-		simulation.runner = ChannelRunner{}
-	}
-
-	if simulation.brainFactory == nil {
-		simulation.brainFactory = func(genome *neat.Genome) (agent.Brain, error) {
-			return agent.NewNEATBrain(genome)
-		}
-	}
-
-	if simulation.ticks <= 0 {
-		simulation.ticks = 1000
-	}
-
-	if simulation.dt <= 0 {
-		simulation.dt = 1.0 / 60.0
-	}
-
-	return simulation, nil
 
 }
 
@@ -243,7 +249,7 @@ func (s *Simulation) RunGeneration(ctx context.Context) (neat.GenerationStats, e
 				if save_err == nil {
 					return stats, nil
 				} else {
-					return stats, fmt.Errorf("Simulation.RunGeneration: autosave: %s", save_err.Error())
+					return stats, fmt.Errorf("Simulation.RunGeneration: Autosave: %s", save_err.Error())
 				}
 
 			} else {
@@ -305,7 +311,7 @@ func (s *Simulation) buildAgents() ([]*agent.Agent, error) {
 			if build_err == nil {
 				agents[index] = agent.NewAgent(fmt.Sprintf("genome-%d", genome.ID), brain)
 			} else {
-				build_err = fmt.Errorf("Simulation.buildAgents: build brain for genome %d: %s", genome.ID, build_err.Error())
+				build_err = fmt.Errorf("Simulation.BuildAgents: Build brain for genome %d: %s", genome.ID, build_err.Error())
 			}
 
 		}
@@ -317,5 +323,44 @@ func (s *Simulation) buildAgents() ([]*agent.Agent, error) {
 	} else {
 		return nil, build_err
 	}
+
+}
+
+func newSimulationFromSnapshot(state snapshotState, world World, population *neat.Population) *Simulation {
+
+	simulation := &Simulation{
+		world:         world,
+		population:    population,
+		runner:        ChannelRunner{},
+		ticks:         state.Ticks,
+		dt:            state.DT,
+		seed:          state.Seed,
+		worldRNG:      random.New(state.Seed),
+		generation:    state.Generation,
+		autoSavePath:  state.AutoSavePath,
+		autoSaveEvery: state.AutoSaveEvery,
+		history:       append([]neat.GenerationStats(nil), state.History...),
+	}
+
+	if state.LastStats != nil {
+		simulation.lastStats = *state.LastStats
+	}
+	if len(state.WorldRNG) > 0 {
+		_ = json.Unmarshal(state.WorldRNG, simulation.worldRNG)
+	}
+
+	if simulation.ticks <= 0 {
+		simulation.ticks = 1000
+	}
+
+	if simulation.dt <= 0 {
+		simulation.dt = 1.0 / 60.0
+	}
+
+	simulation.brainFactory = func(genome *neat.Genome) (agent.Brain, error) {
+		return agent.NewNEATBrain(genome)
+	}
+
+	return simulation
 
 }
