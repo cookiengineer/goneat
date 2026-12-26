@@ -159,6 +159,8 @@ Disclaimer: The documentation is LLM-generated, but has been reviewed and verifi
 - [Implementation guide](docs/implementation.md) documents how to use this library.
 - [Memory unit](docs/memory.md) documents the ADNC-inspired memory architecture and NEAT integration.
 - [Testing and benchmarking guide](docs/testing.md) documents the correctness proofs and benchmarks.
+- [Code style](docs/codestyle.md) documents the conventions enforced by `gorify`.
+- [Development guide](docs/development.md) documents the toolchain, commands, and layout.
 
 ## License
 
